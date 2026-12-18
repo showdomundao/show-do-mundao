@@ -436,6 +436,12 @@
   </div>
 
   <script>
+const SUPABASE_URL = 'https://uttjopwdsjvcywblduex.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_iH5mbNVy0NtyctkSPW3isw_gbotmp8o';
+const ADMIN_EMAIL = 'showdomundao@gmail.com';
+const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
     const QUESTION_TIME_LIMIT = 30;
     const LETTERS = ['A', 'B', 'C', 'D'];
     const PRIZE_LADDER = [
