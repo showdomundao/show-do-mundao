@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Show do Mundão - Quiz Oficial</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            mundao: {
+              bg: '#071326',
+              surface: '#0b1c3a',
+              card: '#10264d',
+              royal: '#1e3a8a',
+              border: '#1e3a6e',
+              gold: '#fbbf24',
+              amber: '#f59e0b',
+              red: '#dc2626'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background: radial-gradient(circle at top, #10264d 0%, #071326 55%, #040b17 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .text-gold-metallic {
+      background: linear-gradient(180deg, #fef08a 0%, #fbbf24 50%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+    .playing-card { perspective: 900px; }
+    .playing-card-inner {
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .playing-card.flipped .playing-card-inner { transform: rotateY(180deg); }
+    .card-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .card-front { transform: rotateY(180deg); }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-yellow-400 selection:text-slate-950">
+
+  <!-- ==================== CABEÇALHO ==================== -->
+  <header class="sticky top-0 z-40 border-b border-mundao-border bg-mundao-bg/95 backdrop-blur-md shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 min-h-[4rem] flex items-center justify-between gap-2 sm:gap-3">
+      <!-- Logo -->
+      <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+        <button type="button" onclick="goHome()" title="Voltar para a tela inicial" class="block rounded-xl focus:outline-none focus:ring-2 focus:ring-yellow-400/70 cursor-pointer">
+          <img
+            id="header-logo-img"
+            src="logo-show-do-mundao.jpeg"
+            alt="Logo Show do Mundão"
+            onerror="handleLogoError(this)"
+            class="w-16 sm:w-20 h-11 rounded-xl object-cover bg-mundao-bg border border-yellow-400/70 shadow-md"
+          />
+          <div id="header-logo-fallback" class="hidden w-16 sm:w-20 h-11 rounded-xl bg-gradient-to-br from-blue-950 via-blue-900 to-slate-950 border border-yellow-400/70 flex items-center justify-center shadow-md px-1">
+            <span class="text-[10px] font-black text-yellow-300 tracking-wide">MUNDÃO</span>
+          </div>
+        </button>
+        <button type="button" onclick="goHome()" class="text-left leading-tight whitespace-nowrap focus:outline-none cursor-pointer">
+          <div class="font-black text-sm sm:text-lg tracking-tight text-white">Show do <span class="text-gold-metallic">Mundão</span></div>
+          <div class="text-[10px] sm:text-[11px] text-slate-400">Canal Mundano • Quiz Oficial</div>
+        </button>
+      </div>
+
+      <!-- Navegação Desktop -->
+      <nav class="hidden md:flex items-center gap-1 bg-mundao-surface p-1 rounded-xl border border-mundao-border">
+        <button type="button" data-tab="play" onclick="switchTab('play')" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
+          <span>🎮</span> Jogar
+        </button>
+        <button type="button" data-tab="rules" onclick="switchTab('rules')" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
+          <span>📜</span> Regras
+        </button>
+        <button type="button" data-tab="ranking" onclick="switchTab('ranking')" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
+          <span>🏆</span> Ranking
+        </button>
+        <button type="button" data-tab="submit" onclick="switchTab('submit')" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
+          <span>✍️</span> Enviar
+        </button>
+        <button type="button" onclick="openDonateModal()" class="px-3 py-1.5 rounded-lg text-sm font-bold text-emerald-300 hover:text-white hover:bg-emerald-500/15 transition flex items-center gap-1.5">
+          <span>💚</span> Faça uma doação
+        </button>
+        <button type="button" data-tab="moderation" onclick="switchTab('moderation')" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
+          <span>🛡️</span> Moderação
+          <span id="badge-pending-desktop" class="text-[11px] px-1.5 rounded-full bg-yellow-400 text-slate-950 font-bold">0</span>
+        </button>
+      </nav>
+
+      <!-- Controles Direita -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="btn-sound-toggle" onclick="toggleSound()" class="px-2.5 py-1.5 rounded-xl bg-mundao-surface hover:bg-mundao-card border border-mundao-border text-xs font-bold text-slate-200 transition flex items-center gap-1">
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label" class="hidden sm:inline">Som</span>
+        </button>
+
+        <div id="auth-header-logged-out">
+          <button type="button" onclick="openAuthModal('login')" class="px-3 py-1.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-xs transition flex items-center gap-1.5">
+            <span>👤</span> <span class="hidden sm:inline">Entrar / Cadastro</span>
+          </button>
+        </div>
+
+        <div id="auth-header-logged-in" class="hidden items-center gap-2 px-2.5 py-1 rounded-xl bg-mundao-surface border border-emerald-400/40 text-xs">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          <span id="header-user-email" class="font-bold text-white max-w-[120px] truncate"></span>
+          <button type="button" onclick="logoutUser()" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-200 font-bold text-[11px]">Sair</button>
+        </div>
+
+        <div class="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-mundao-surface border border-mundao-border text-xs">
+          <span class="text-yellow-400">🪙</span>
+          <span id="header-highscore" class="font-bold text-yellow-300">MD$ 0,00</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navegação Mobile -->
+    <nav class="md:hidden flex items-center justify-around border-t border-mundao-border/70 bg-mundao-bg/95 px-1 py-1.5 text-[11px]">
+      <button type="button" data-tab="play" onclick="switchTab('play')" class="nav-btn-mobile flex flex-col items-center px-2 py-1 rounded-lg">🎮<span>Jogar</span></button>
+      <button type="button" data-tab="rules" onclick="switchTab('rules')" class="nav-btn-mobile flex flex-col items-center px-2 py-1 rounded-lg">📜<span>Regras</span></button>
+      <button type="button" data-tab="ranking" onclick="switchTab('ranking')" class="nav-btn-mobile flex flex-col items-center px-2 py-1 rounded-lg">🏆<span>Ranking</span></button>
+      <button type="button" data-tab="submit" onclick="switchTab('submit')" class="nav-btn-mobile flex flex-col items-center px-2 py-1 rounded-lg">✍️<span>Enviar</span></button>
+      <button type="button" onclick="openDonateModal()" class="flex flex-col items-center px-2 py-1 rounded-lg text-emerald-300">💚<span>Doar</span></button>
+      <button type="button" data-tab="moderation" onclick="switchTab('moderation')" class="nav-btn-mobile relative flex flex-col items-center px-2 py-1 rounded-lg">
+        🛡️<span>Moderar</span>
+        <span id="badge-pending-mobile" class="absolute -top-0.5 right-0 text-[10px] min-w-[16px] h-4 px-1 rounded-full bg-yellow-400 text-slate-950 font-bold flex items-center justify-center">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Aviso -->
+  <div class="bg-yellow-400/10 border-b border-yellow-400/20 px-4 py-1.5 text-center text-[11px] sm:text-xs text-yellow-200">
+    🪙 <strong>Aviso:</strong> O <strong>MUND (MD$)</strong> é uma moeda fictícia sem valor monetário real, criada apenas para entretenimento.
+  </div>
+
+  <!-- Toast -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-8">
+
+    <!-- ABA 1: JOGAR -->
+    <section id="tab-play" class="tab-panel animate-fade-in">
+      <div id="quiz-start-screen" class="max-w-3xl mx-auto">
+        <div class="rounded-3xl border border-yellow-400/30 bg-mundao-surface/95 p-6 sm:p-10 text-center shadow-2xl">
+          <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-yellow-400/15 border border-yellow-400/35 text-yellow-300 text-xs font-extrabold uppercase tracking-wider mb-5">
+            15 Perguntas • 30 segundos por questão
+          </span>
+
+          <h1 class="text-4xl sm:text-5xl font-black tracking-tight text-white mb-4">
+            Show do <span class="text-gold-metallic">Mundão</span>
+          </h1>
+          <p class="text-slate-200 text-sm sm:text-base max-w-xl mx-auto mb-6">
+            Responda corretamente às 15 perguntas sobre Geografia, Línguas e Bandeiras para ganhar <strong class="text-yellow-300">MD$ 1.000.000,00</strong>!
+          </p>
+
+          <!-- Seletor de Nível -->
+          <div class="mb-5">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Nível da partida</div>
+            <div class="inline-flex flex-wrap justify-center gap-1.5 p-1 rounded-2xl bg-mundao-bg border border-mundao-border" id="level-selector">
+              <button type="button" data-level="mix" onclick="selectLevel('mix')" class="level-btn px-3.5 py-1.5 rounded-xl text-xs font-black bg-yellow-400 text-slate-950">MIX</button>
+              <button type="button" data-level="facil" onclick="selectLevel('facil')" class="level-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white">Fácil</button>
+              <button type="button" data-level="medio" onclick="selectLevel('medio')" class="level-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white">Médio</button>
+              <button type="button" data-level="dificil" onclick="selectLevel('dificil')" class="level-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white">Difícil</button>
+            </div>
+          </div>
+
+          <!-- Seletor de Tema -->
+          <div class="mb-7">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Escolha o tema</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 max-w-xl mx-auto" id="topic-selector">
+              <button type="button" data-topic="Todos" onclick="selectTopic('Todos')" class="topic-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border bg-yellow-400 text-slate-950 border-yellow-300">🌎 Todos</button>
+              <button type="button" data-topic="Geografia" onclick="selectTopic('Geografia')" class="topic-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border bg-mundao-card text-slate-200 border-mundao-border">🗺️ Geografia</button>
+              <button type="button" data-topic="Línguas" onclick="selectTopic('Línguas')" class="topic-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border bg-mundao-card text-slate-200 border-mundao-border">🗣️ Línguas</button>
+              <button type="button" data-topic="Bandeiras" onclick="selectTopic('Bandeiras')" class="topic-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border bg-mundao-card text-slate-200 border-mundao-border">🚩 Bandeiras</button>
+            </div>
+          </div>
+
+          <button type="button" onclick="startGame()" class="w-full sm:w-auto px-10 py-4 rounded-2xl bg-gradient-to-r from-yellow-300 via-yellow-400 to-amber-500 text-slate-950 font-black text-base sm:text-lg shadow-xl transition hover:scale-[1.02]">
+            COMEÇAR JOGO 🚀
+          </button>
+        </div>
+      </div>
+
+      <!-- Jogo Ativo -->
+      <div id="quiz-active-screen" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 rounded-3xl border border-mundao-border bg-mundao-surface/95 p-5 sm:p-7 shadow-2xl">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span id="q-category-badge" class="px-3 py-1 rounded-full text-xs font-extrabold border"></span>
+              <span id="q-step-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-mundao-card border border-mundao-border text-slate-300"></span>
+            </div>
+            <div class="flex items-center gap-4">
+              <div class="text-right">
+                <span class="block text-[10px] uppercase text-slate-400">Valendo</span>
+                <div id="q-current-prize" class="text-lg sm:text-xl font-black text-yellow-300 leading-none">MD$ 1.000,00</div>
+              </div>
+              <div id="timer-box" class="w-12 h-12 rounded-2xl bg-mundao-bg border-2 border-yellow-400/60 flex flex-col items-center justify-center">
+                <span id="timer-value" class="text-lg font-black text-yellow-300 leading-none">30</span>
+                <span class="text-[9px] text-slate-400 uppercase font-bold">seg</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="w-full h-2 rounded-full bg-mundao-bg overflow-hidden mb-5">
+            <div id="timer-bar" class="h-full bg-gradient-to-r from-emerald-400 via-yellow-400 to-amber-500 transition-all duration-1000 ease-linear" style="width: 100%"></div>
+          </div>
+
+          <div id="q-visual-container" class="hidden mb-5 flex justify-center"></div>
+          <h2 id="q-text" class="text-lg sm:text-2xl font-extrabold text-white leading-snug mb-6"></h2>
+          <div id="options-container" class="grid grid-cols-1 gap-3 mb-6"></div>
+
+          <div id="feedback-box" class="hidden p-4 sm:p-5 rounded-2xl border mb-6 animate-fade-in">
+            <div class="flex items-start gap-3">
+              <div id="feedback-icon" class="text-2xl leading-none mt-0.5"></div>
+              <div class="flex-1">
+                <div id="feedback-title" class="font-extrabold text-base mb-1"></div>
+                <p id="feedback-text" class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-4"></p>
+                <button type="button" id="feedback-next-btn" class="px-6 py-2.5 rounded-xl font-extrabold text-sm transition"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-mundao-border/70 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-help-skip" onclick="useSkip()" class="px-3 py-2 rounded-xl bg-mundao-card hover:bg-mundao-royal border border-mundao-border text-xs sm:text-sm font-bold text-white">⏭️ Pular (<span id="skip-count">3</span>)</button>
+              <button type="button" id="btn-help-atlas" onclick="useAtlas()" class="px-3 py-2 rounded-xl bg-mundao-card hover:bg-mundao-royal border border-yellow-400/40 text-xs sm:text-sm font-bold text-yellow-300">🧭 Atlas</button>
+              <button type="button" id="btn-help-audience" onclick="useAudience()" class="px-3 py-2 rounded-xl bg-mundao-card hover:bg-mundao-royal border border-mundao-border text-xs sm:text-sm font-bold text-sky-300">👥 Público</button>
+              <button type="button" id="btn-help-cards" onclick="openCardsModal()" class="px-3 py-2 rounded-xl bg-mundao-card hover:bg-mundao-royal border border-mundao-border text-xs sm:text-sm font-bold text-rose-300">🃏 Cartas</button>
+            </div>
+            <button type="button" onclick="stopGame()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-200 text-xs sm:text-sm font-bold">
+              🛑 Parar (<span id="stop-value-label">MD$ 0,00</span>)
+            </button>
+          </div>
+        </div>
+
+        <aside class="hidden lg:block lg:col-span-4 rounded-3xl border border-mundao-border bg-mundao-surface/95 p-5 shadow-xl sticky top-24">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-xs uppercase tracking-wider text-yellow-300">Escada de Prêmios (MD$)</h3>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">🛡️ 5 e 10</span>
+          </div>
+          <div id="desktop-ladder-list" class="flex flex-col gap-1"></div>
+        </aside>
+      </div>
+
+      <!-- Fim de Jogo -->
+      <div id="quiz-end-screen" class="hidden max-w-2xl mx-auto animate-fade-in">
+        <div class="rounded-3xl border border-mundao-border bg-mundao-surface/95 p-6 sm:p-10 text-center shadow-2xl">
+          <div id="end-icon" class="text-6xl mb-4">🏆</div>
+          <h2 id="end-title" class="text-2xl sm:text-4xl font-black text-white mb-2">Fim de Jogo!</h2>
+          <p id="end-subtitle" class="text-slate-300 text-sm sm:text-base mb-6"></p>
+          <div id="end-score" class="text-3xl sm:text-4xl font-black text-gold-metallic mb-4">MD$ 0,00</div>
+          <div class="flex flex-wrap justify-center gap-4 text-xs text-slate-300 mb-6">
+            <span>Acertos: <strong id="end-correct-count" class="text-emerald-400">0/15</strong></span>
+            <span>Tempo: <strong id="end-total-time" class="text-sky-300">00m 00s</strong></span>
+            <span>Ajudas: <strong id="end-helps-used" class="text-yellow-300">0</strong></span>
+          </div>
+          <div class="flex flex-wrap justify-center gap-3">
+            <button type="button" onclick="resetToStartScreen()" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-yellow-300 to-amber-500 text-slate-950 font-black text-sm">Jogar Novamente</button>
+            <button type="button" onclick="switchTab('ranking')" class="px-6 py-3.5 rounded-2xl bg-mundao-card border border-mundao-border text-yellow-300 font-bold text-sm">Ver Ranking</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: REGRAS -->
+    <section id="tab-rules" class="tab-panel hidden animate-fade-in">
+      <div class="max-w-4xl mx-auto rounded-3xl border border-yellow-400/30 bg-mundao-surface/95 p-6 sm:p-8 shadow-2xl">
+        <h2 class="text-2xl sm:text-3xl font-black text-white mb-2">📜 Regras do Show do <span class="text-gold-metallic">Mundão</span></h2>
+        <p class="text-sm text-slate-300 mb-6">Entenda como funciona o jogo, os patamares de segurança, as ajudas e o desempate no Ranking.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+          <div class="rounded-2xl bg-mundao-bg/75 border border-mundao-border p-4">
+            <h3 class="font-black text-yellow-300 mb-1">🎯 15 Perguntas e 30s</h3>
+            <p class="text-slate-300 text-xs sm:text-sm">Cada partida tem 15 questões com 4 alternativas (A–D) e cronômetro de 30 segundos por pergunta.</p>
+          </div>
+          <div class="rounded-2xl bg-mundao-bg/75 border border-mundao-border p-4">
+            <h3 class="font-black text-emerald-300 mb-1">🛡️ Patamares de Segurança</h3>
+            <p class="text-slate-300 text-xs sm:text-sm">Pergunta 5 garante <strong>MD$ 5.000,00</strong> e pergunta 10 garante <strong>MD$ 50.000,00</strong>. Você pode parar a qualquer momento.</p>
+          </div>
+          <div class="rounded-2xl bg-mundao-bg/75 border border-mundao-border p-4">
+            <h3 class="font-black text-sky-300 mb-1">🆘 Ajudas</h3>
+            <p class="text-slate-300 text-xs sm:text-sm">3 Pulos, Atlas (revela a certa), Público (votação) e Cartas (Ás -1, 2 -2, 3 -3, Rei 0).</p>
+          </div>
+          <div class="rounded-2xl bg-mundao-bg/75 border border-mundao-border p-4">
+            <h3 class="font-black text-amber-300 mb-1">🏆 Ranking e Desempate</h3>
+            <p class="text-slate-300 text-xs sm:text-sm">Ordenado por maior prêmio em MD$, depois menor tempo total e, por fim, menor número de ajudas usadas.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: RANKING -->
+    <section id="tab-ranking" class="tab-panel hidden animate-fade-in">
+      <div class="max-w-5xl mx-auto rounded-3xl border border-mundao-border bg-mundao-surface/95 overflow-hidden shadow-xl">
+        <div class="px-5 py-4 border-b border-mundao-border bg-mundao-bg/60">
+          <h2 class="font-black text-lg text-yellow-300">🏆 Ranking Oficial — Show do Mundão</h2>
+          <p class="text-xs text-slate-400">Maior prêmio em MD$ • Menor tempo • Menos ajudas</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-mundao-bg/80 border-b border-mundao-border text-[11px] uppercase text-slate-400">
+              <tr>
+                <th class="px-3 py-3 w-14 text-center">Pos.</th>
+                <th class="px-3 py-3">Jogador</th>
+                <th class="px-3 py-3 text-center">Tempo</th>
+                <th class="px-3 py-3 text-center">Ajudas</th>
+                <th class="px-3 py-3 text-right">Prêmio</th>
+              </tr>
+            </thead>
+            <tbody id="ranking-table-body" class="divide-y divide-mundao-border/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 4: ENVIAR -->
+    <section id="tab-submit" class="tab-panel hidden animate-fade-in">
+      <form onsubmit="handleQuestionSubmit(event)" class="max-w-2xl mx-auto rounded-3xl border border-mundao-border bg-mundao-surface/95 p-6 space-y-4">
+        <h2 class="text-2xl font-black text-white">✍️ Enviar Pergunta</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <select id="sub-category" class="rounded-xl bg-mundao-bg border border-mundao-border px-3 py-2.5 text-sm text-white">
+            <option value="Geografia">Geografia</option>
+            <option value="Línguas">Línguas</option>
+            <option value="Bandeiras">Bandeiras</option>
+          </select>
+          <select id="sub-difficulty" class="rounded-xl bg-mundao-bg border border-mundao-border px-3 py-2.5 text-sm text-white">
+            <option value="Fácil">Fácil</option>
+            <option value="Média">Média</option>
+            <option value="Difícil">Difícil</option>
+          </select>
+        </div>
+        <textarea id="sub-question" required rows="2" placeholder="Enunciado da pergunta..." class="w-full rounded-xl bg-mundao-bg border border-mundao-border px-3.5 py-2.5 text-sm text-white"></textarea>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="sub-opt-0" required placeholder="Alternativa A" class="rounded-xl bg-mundao-bg border border-mundao-border px-3 py-2 text-sm text-white" />
+          <input id="sub-opt-1" required placeholder="Alternativa B" class="rounded-xl bg-mundao-bg border border-mundao-border px-3 py-2 text-sm text-white" />
+          <input id="sub-opt-2" required placeholder="Alternativa C" class="rounded-xl bg-mundao-bg border border-mundao-border px-3 py-2 text-sm text-white" />
+          <input id="sub-opt-3" required placeholder="Alternativa D" class="rounded-xl bg-mundao-bg border border-mundao-border px-3 py-2 text-sm text-white" />
+        </div>
+        <select id="sub-correct" class="w-full rounded-xl bg-mundao-bg border border-mundao-border px-3 py-2 text-sm text-white">
+          <option value="0">Correta: A</option>
+          <option value="1">Correta: B</option>
+          <option value="2">Correta: C</option>
+          <option value="3">Correta: D</option>
+        </select>
+        <input id="sub-explanation" placeholder="Curiosidade do Canal Mundano" class="w-full rounded-xl bg-mundao-bg border border-mundao-border px-3 py-2 text-sm text-white" />
+        <button type="submit" class="w-full py-3 rounded-2xl bg-yellow-400 text-slate-950 font-black text-sm">Enviar para Moderação</button>
+      </form>
+    </section>
+
+    <!-- ABA 5: MODERAÇÃO -->
+    <section id="tab-moderation" class="tab-panel hidden animate-fade-in">
+      <div class="max-w-4xl mx-auto space-y-4">
+        <div class="rounded-2xl border border-rose-400/40 bg-rose-500/10 p-4 text-xs sm:text-sm text-rose-100">
+          🔒 <strong>Preview de Moderação:</strong> Aprove ou reprove perguntas enviadas pela audiência.
+        </div>
+        <div id="moderation-pending-list" class="space-y-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: FAÇA UMA DOAÇÃO ==================== -->
+  <div id="donate-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl border border-emerald-400/40 bg-mundao-surface p-6 shadow-2xl text-center animate-fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-black text-lg text-emerald-300">💚 Faça uma doação</h3>
+        <button type="button" onclick="closeDonateModal()" class="text-slate-400 hover:text-white text-xl leading-none">✕</button>
+      </div>
+      <div class="bg-white p-3 rounded-2xl inline-block shadow-lg mb-4">
+        <img
+          src="qrcode-doacao.jpeg"
+          alt="QR Code para doação"
+          onerror="handleQrError(this)"
+          class="w-56 h-56 object-contain"
+        />
+        <div id="qr-fallback" class="hidden w-56 h-56 items-center justify-center text-slate-800 text-xs font-bold p-4">
+          Envie <code>qrcode-doacao.jpeg</code> na mesma pasta do <code>index.html</code>.
+        </div>
+      </div>
+      <p class="text-sm font-bold text-white mb-5">
+        Aponte a camera para esse QR Code e faça qualquer doação
+      </p>
+      <button type="button" onclick="closeDonateModal()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm">
+        Fechar
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: AUTH ==================== -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl border border-yellow-400/40 bg-mundao-surface p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="auth-modal-title" class="font-black text-lg text-yellow-300">👤 Entrar</h3>
+        <button type="button" onclick="closeAuthModal()" class="text-slate-400 hover:text-white text-xl leading-none">✕</button>
+      </div>
+      <form onsubmit="handleAuthSubmit(event)" class="space-y-3">
+        <input id="auth-email" type="email" required placeholder="E-mail" autocomplete="email" class="w-full rounded-xl bg-mundao-bg border border-mundao-border px-3.5 py-2.5 text-sm text-white" />
+        <input id="auth-password" type="password" required minlength="6" placeholder="Senha (mín. 6 caracteres)" autocomplete="current-password" class="w-full rounded-xl bg-mundao-bg border border-mundao-border px-3.5 py-2.5 text-sm text-white" />
+        <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-yellow-400 text-slate-950 font-black text-sm">Entrar</button>
+        <button type="button" id="auth-switch-btn" onclick="toggleAuthMode()" class="w-full text-center text-xs text-sky-300 hover:text-sky-200 font-semibold py-1">Não tem conta? Cadastre-se</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PÚBLICO ==================== -->
+  <div id="audience-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl border border-sky-400/40 bg-mundao-surface p-6">
+      <h3 class="font-black text-lg text-sky-300 mb-4">👥 Opinião do Público</h3>
+      <div id="audience-bars" class="space-y-3 mb-5"></div>
+      <button type="button" onclick="closeAudienceModal()" class="w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 font-black text-sm">Fechar</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CARTAS ==================== -->
+  <div id="cards-modal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+    <div class="w-full max-w-xl rounded-3xl border border-yellow-400/40 bg-mundao-surface p-6 text-center">
+      <h3 class="font-black text-xl text-yellow-300 mb-2">🃏 Escolha uma Carta</h3>
+      <p class="text-xs text-slate-300 mb-5">Ás (-1 errada) • 2 (-2 erradas) • 3 (-3 erradas) • Rei (0)</p>
+      <div id="cards-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4"></div>
+      <div id="cards-result-text" class="hidden text-sm font-bold text-yellow-200 mb-4"></div>
+      <button type="button" id="cards-close-btn" onclick="closeCardsModal()" class="hidden px-6 py-2.5 rounded-xl bg-yellow-400 text-slate-950 font-black text-sm">Continuar</button>
+    </div>
+  </div>
+
+  <script>
+const SUPABASE_URL = 'https://uttjopwdsjvcywblduex.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_iH5mbNVy0NtyctkSPW3isw_gbotmp8o';
+const ADMIN_EMAILS = ['showdomundao@gmail.com'];
+const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+    const QUESTION_TIME_LIMIT = 30;
+    const LETTERS = ['A', 'B', 'C', 'D'];
+    const PRIZE_LADDER = [
+      { step: 1, value: 1000, safe: false }, { step: 2, value: 2000, safe: false },
+      { step: 3, value: 3000, safe: false }, { step: 4, value: 4000, safe: false },
+      { step: 5, value: 5000, safe: true },  { step: 6, value: 10000, safe: false },
+      { step: 7, value: 20000, safe: false }, { step: 8, value: 30000, safe: false },
+      { step: 9, value: 40000, safe: false }, { step: 10, value: 50000, safe: true },
+      { step: 11, value: 100000, safe: false }, { step: 12, value: 200000, safe: false },
+      { step: 13, value: 300000, safe: false }, { step: 14, value: 500000, safe: false },
+      { step: 15, value: 1000000, safe: true }
+    ];
+
+    const SEED_QUESTIONS = [
+      { id: '1', category: 'Geografia', diff: 'facil', question: 'Qual é o maior país do mundo em extensão territorial?', options: ['Canadá', 'China', 'Rússia', 'EUA'], correct: 2, explanation: 'A Rússia ocupa mais de 17 milhões de km².' },
+      { id: '2', category: 'Línguas', diff: 'facil', question: 'Qual é o idioma oficial do Brasil?', options: ['Espanhol', 'Português', 'Inglês', 'Francês'], correct: 1, explanation: 'O português é o idioma oficial do Brasil.' },
+      { id: '3', category: 'Bandeiras', diff: 'facil', question: 'Qual país tem uma bandeira branca com um círculo vermelho no centro?', options: ['Japão', 'China', 'Coreia do Sul', 'Vietnã'], correct: 0, explanation: 'É a Hinomaru, bandeira do Japão.' },
+      { id: '4', category: 'Geografia', diff: 'medio', question: 'Qual rio atravessa o maior número de países?', options: ['Nilo', 'Danúbio', 'Amazonas', 'Reno'], correct: 1, explanation: 'O Danúbio passa por 10 países europeus.' },
+      { id: '5', category: 'Línguas', diff: 'medio', question: 'Qual país europeu tem quatro idiomas oficiais nacionais?', options: ['Bélgica', 'Suíça', 'Espanha', 'Áustria'], correct: 1, explanation: 'Alemão, francês, italiano e romanche.' },
+      { id: '6', category: 'Bandeiras', diff: 'medio', question: 'Qual país tem um dragão branco em sua bandeira?', options: ['Nepal', 'Butão', 'China', 'Mongólia'], correct: 1, explanation: 'O Butão é a Terra do Dragão do Trovão.' },
+      { id: '7', category: 'Geografia', diff: 'dificil', question: 'Qual é a capital do Cazaquistão?', options: ['Almaty', 'Astana', 'Tashkent', 'Bishkek'], correct: 1, explanation: 'Astana é a capital do Cazaquistão.' },
+      { id: '8', category: 'Línguas', diff: 'dificil', question: 'O idioma húngaro pertence a qual família?', options: ['Indo-europeia', 'Urálica', 'Semítica', 'Eslava'], correct: 1, explanation: 'É uma língua urálica.' },
+      { id: '9', category: 'Bandeiras', diff: 'dificil', question: 'Qual país tem a bandeira mais antiga ainda em uso contínuo?', options: ['Japão', 'Dinamarca', 'Suíça', 'Reino Unido'], correct: 1, explanation: 'A Dannebrog dinamarquesa.' },
+      { id: '10', category: 'Geografia', diff: 'facil', question: 'Qual é a capital do Brasil?', options: ['São Paulo', 'Brasília', 'Rio de Janeiro', 'Salvador'], correct: 1, explanation: 'Brasília é a capital federal desde 1960.' },
+      { id: '11', category: 'Geografia', diff: 'facil', question: 'Qual oceano banha a costa do Brasil?', options: ['Pacífico', 'Índico', 'Atlântico', 'Ártico'], correct: 2, explanation: 'O Brasil é banhado pelo oceano Atlântico.' },
+      { id: '12', category: 'Geografia', diff: 'facil', question: 'Qual é o maior deserto quente do mundo?', options: ['Saara', 'Gobi', 'Atacama', 'Kalahari'], correct: 0, explanation: 'O Saara, no norte da África, é o maior deserto quente.' },
+      { id: '13', category: 'Geografia', diff: 'facil', question: 'Em qual continente fica o Egito?', options: ['Ásia', 'Europa', 'África', 'Oceania'], correct: 2, explanation: 'O Egito fica no nordeste da África.' },
+      { id: '14', category: 'Geografia', diff: 'medio', question: 'Qual país tem a maior população do mundo?', options: ['China', 'Índia', 'EUA', 'Indonésia'], correct: 1, explanation: 'A Índia ultrapassou a China em população em 2023.' },
+      { id: '15', category: 'Geografia', diff: 'medio', question: 'Qual é a montanha mais alta do mundo?', options: ['K2', 'Everest', 'Aconcágua', 'Mont Blanc'], correct: 1, explanation: 'O Everest tem cerca de 8.849 metros.' },
+      { id: '16', category: 'Geografia', diff: 'medio', question: 'Qual estreito separa a Espanha do Marrocos?', options: ['Bósforo', 'Gibraltar', 'Magalhães', 'Malaca'], correct: 1, explanation: 'O estreito de Gibraltar liga Atlântico e Mediterrâneo.' },
+      { id: '17', category: 'Geografia', diff: 'medio', question: 'Qual é o menor país do mundo?', options: ['Mônaco', 'Vaticano', 'Malta', 'Liechtenstein'], correct: 1, explanation: 'O Vaticano tem cerca de 0,44 km².' },
+      { id: '18', category: 'Geografia', diff: 'dificil', question: 'Qual país africano tem o maior número de línguas faladas?', options: ['Nigéria', 'Etiópia', 'Quênia', 'Camarões'], correct: 0, explanation: 'A Nigéria tem mais de 500 línguas.' },
+      { id: '19', category: 'Geografia', diff: 'dificil', question: 'Qual é a capital da Mongólia?', options: ['Astana', 'Ulaanbaatar', 'Bishkek', 'Tashkent'], correct: 1, explanation: 'Ulaanbaatar concentra quase metade da população mongol.' },
+      { id: '20', category: 'Geografia', diff: 'dificil', question: 'Qual lago é o mais profundo do mundo?', options: ['Vitória', 'Superior', 'Baikal', 'Tanganica'], correct: 2, explanation: 'O Baikal, na Sibéria, passa de 1.600 m de profundidade.' },
+      { id: '21', category: 'Geografia', diff: 'dificil', question: 'Qual país é atravessado pelo rio Mekong em sua capital, Vientiane?', options: ['Camboja', 'Laos', 'Vietnã', 'Tailândia'], correct: 1, explanation: 'Vientiane, capital do Laos, fica às margens do Mekong.' },
+      { id: '22', category: 'Línguas', diff: 'facil', question: 'Como se diz "obrigado" em espanhol?', options: ['Merci', 'Gracias', 'Grazie', 'Danke'], correct: 1, explanation: 'Gracias é "obrigado" em espanhol.' },
+      { id: '23', category: 'Línguas', diff: 'facil', question: 'Qual idioma é falado na França?', options: ['Francês', 'Italiano', 'Alemão', 'Holandês'], correct: 0, explanation: 'O francês é o idioma oficial da França.' },
+      { id: '24', category: 'Línguas', diff: 'facil', question: 'O mandarim é o idioma oficial de qual país?', options: ['Japão', 'Coreia do Sul', 'China', 'Tailândia'], correct: 2, explanation: 'O mandarim é a língua oficial da China.' },
+      { id: '25', category: 'Línguas', diff: 'facil', question: 'Como se escreve "casa" em inglês?', options: ['Horse', 'House', 'Mouse', 'Home office'], correct: 1, explanation: 'House é "casa" em inglês.' },
+      { id: '26', category: 'Línguas', diff: 'medio', question: 'Qual idioma usa o alfabeto cirílico?', options: ['Grego', 'Russo', 'Árabe', 'Hebraico'], correct: 1, explanation: 'O russo é escrito em cirílico.' },
+      { id: '27', category: 'Línguas', diff: 'medio', question: 'O galego é mais parecido com qual idioma?', options: ['Basco', 'Catalão', 'Português', 'Francês'], correct: 2, explanation: 'Galego e português têm a mesma origem medieval.' },
+      { id: '28', category: 'Línguas', diff: 'medio', question: 'Qual país tem o maior número de falantes de espanhol?', options: ['Espanha', 'Argentina', 'México', 'Colômbia'], correct: 2, explanation: 'O México é o país com mais falantes de espanhol.' },
+      { id: '29', category: 'Línguas', diff: 'medio', question: 'O idioma quéchua é falado principalmente em qual região?', options: ['Andes', 'Amazônia', 'Patagônia', 'Caribe'], correct: 0, explanation: 'O quéchua é língua andina, herança do Império Inca.' },
+      { id: '30', category: 'Línguas', diff: 'dificil', question: 'Qual idioma europeu é isolado, sem parentes conhecidos?', options: ['Basco', 'Albanês', 'Grego', 'Armenio'], correct: 0, explanation: 'O basco não tem parentesco comprovado com outra língua.' },
+      { id: '31', category: 'Línguas', diff: 'dificil', question: 'O idioma tagalo é base da língua oficial de qual país?', options: ['Indonésia', 'Filipinas', 'Malásia', 'Vietnã'], correct: 1, explanation: 'O filipino é baseado no tagalo.' },
+      { id: '32', category: 'Línguas', diff: 'dificil', question: 'Qual língua tem o maior número de falantes nativos?', options: ['Inglês', 'Hindi', 'Mandarim', 'Espanhol'], correct: 2, explanation: 'O mandarim lidera em falantes nativos.' },
+      { id: '33', category: 'Línguas', diff: 'dificil', question: 'O idioma islandês mudou pouco desde qual língua antiga?', options: ['Latim', 'Nórdico antigo', 'Grego antigo', 'Sânscrito'], correct: 1, explanation: 'Islandeses ainda leem sagas em nórdico antigo.' },
+      { id: '34', category: 'Bandeiras', diff: 'facil', question: 'Quais são as cores da bandeira da Itália?', options: ['Verde, branco e vermelho', 'Azul, branco e vermelho', 'Preto, vermelho e amarelo', 'Verde e amarelo'], correct: 0, explanation: 'A bandeira italiana é verde, branca e vermelha.' },
+      { id: '35', category: 'Bandeiras', diff: 'facil', question: 'Qual bandeira tem uma folha de bordo vermelha?', options: ['EUA', 'Canadá', 'México', 'Suíça'], correct: 1, explanation: 'A folha de bordo é o símbolo do Canadá.' },
+      { id: '36', category: 'Bandeiras', diff: 'facil', question: 'Quantas estrelas tem a bandeira dos EUA?', options: ['48', '50', '52', '13'], correct: 1, explanation: 'São 50 estrelas, uma por estado.' },
+      { id: '37', category: 'Bandeiras', diff: 'facil', question: 'Qual bandeira é verde com uma estrela amarela no centro?', options: ['Vietnã', 'China', 'Mianmar', 'Camarões'], correct: 0, explanation: 'É a bandeira do Vietnã.' },
+      { id: '38', category: 'Bandeiras', diff: 'medio', question: 'Qual é a única bandeira nacional que não é retangular?', options: ['Suíça', 'Nepal', 'Vaticano', 'Butão'], correct: 1, explanation: 'A bandeira do Nepal tem formato de dois triângulos.' },
+      { id: '39', category: 'Bandeiras', diff: 'medio', question: 'Qual bandeira tem um sol com rosto no centro?', options: ['Uruguai', 'Argentina', 'Peru', 'Bolívia'], correct: 1, explanation: 'O Sol de Maio está na bandeira argentina.' },
+      { id: '40', category: 'Bandeiras', diff: 'medio', question: 'Quais cores formam a bandeira da Alemanha?', options: ['Preto, vermelho e amarelo', 'Vermelho, branco e azul', 'Preto, amarelo e verde', 'Azul e amarelo'], correct: 0, explanation: 'Preto, vermelho e dourado são as cores alemãs.' },
+      { id: '41', category: 'Bandeiras', diff: 'medio', question: 'Qual país tem uma águia de duas cabeças na bandeira?', options: ['Sérvia', 'Albânia', 'Montenegro', 'Rússia'], correct: 1, explanation: 'A águia bicéfala negra é símbolo da Albânia.' },
+      { id: '42', category: 'Bandeiras', diff: 'dificil', question: 'Qual bandeira nacional tem o maior número de cores?', options: ['África do Sul', 'Belize', 'Turcomenistão', 'Dominica'], correct: 1, explanation: 'A bandeira de Belize tem 12 cores.' },
+      { id: '43', category: 'Bandeiras', diff: 'dificil', question: 'Qual país adicionou faixas vermelhas à bandeira em 2017?', options: ['Mauritânia', 'Malaui', 'Zâmbia', 'Gâmbia'], correct: 0, explanation: 'A Mauritânia adicionou faixas vermelhas em 2017.' },
+      { id: '44', category: 'Bandeiras', diff: 'dificil', question: 'A bandeira de qual país traz um livro, uma enxada e um fuzil?', options: ['Angola', 'Moçambique', 'Zimbábue', 'Namíbia'], correct: 1, explanation: 'É a bandeira de Moçambique.' },
+      { id: '45', category: 'Bandeiras', diff: 'dificil', question: 'Qual bandeira tem um tridente amarelo sobre fundo azul?', options: ['Barbados', 'Ucrânia', 'Palau', 'Cazaquistão'], correct: 1, explanation: 'O tridente (tryzub) é o brasão da Ucrânia.' }
+    ];
+
+    const state = {
+      approved: [...SEED_QUESTIONS],
+      pending: [
+        { id: 'p1', category: 'Geografia', difficulty: 'Média', question: 'Qual é a capital da Austrália?', options: ['Sydney', 'Melbourne', 'Camberra', 'Perth'], correct: 2, explanation: 'Camberra fica entre Sydney e Melbourne.' }
+      ],
+      ranking: [],
+      currentUser: null,
+      highScore: 0,
+      muted: false
+    };
+    async function carregarDadosDoSupabase() {
+  if (!sb) return;
+
+  const { data: qData, error: qErr } = await sb
+    .from('questions')
+    .select('*')
+    .eq('status', 'approved');
+
+  if (!qErr && qData && qData.length) {
+    const mapaDiff = { 'Fácil': 'facil', 'Média': 'medio', 'Difícil': 'dificil' };
+    const extras = qData.map(q => ({
+      ...q,
+      diff: q.diff || mapaDiff[q.difficulty] || 'medio'
+    }));
+    state.approved = [...SEED_QUESTIONS, ...extras];
+  }
+
+  const { data: rData, error: rErr } = await sb
+    .from('ranking_entries')
+    .select('email, prize, time_seconds, helps_used')
+    .order('prize', { ascending: false })
+    .order('time_seconds', { ascending: true })
+    .limit(50);
+
+  if (!rErr && rData) {
+    state.ranking = rData.map(row => ({
+      email: row.email || 'Visitante',
+      prize: Number(row.prize || 0),
+      timeSeconds: Number(row.time_seconds || 0),
+      helpsUsed: Number(row.helps_used || 0)
+    }));
+  }
+
+  const { data: pData, error: pErr } = await sb
+    .from('questions')
+    .select('*')
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false });
+
+  if (!pErr && pData && pData.length) {
+    const mapaDiff = { 'Fácil': 'facil', 'Média': 'medio', 'Difícil': 'dificil' };
+    const remote = pData.map(q => ({
+      id: 'db-' + q.id,
+      dbId: q.id,
+      category: q.category,
+      difficulty: q.difficulty,
+      question: q.question,
+      options: q.options || [],
+      correct: Number(q.correct || 0),
+      explanation: q.explanation || '',
+      diff: q.diff || mapaDiff[q.difficulty] || 'medio'
+    }));
+    const known = new Set(state.pending.map(p => p.dbId).filter(Boolean));
+    state.pending = [...state.pending, ...remote.filter(r => !known.has(r.dbId))];
+    updateBadges();
+  }
+}
+
+
+    let game = {
+      level: 'mix',
+      topic: 'Todos',
+      deck: [],
+      index: 0,
+      correctCount: 0,
+      answered: false,
+      skipsLeft: 3,
+      atlasUsed: false,
+      audienceUsed: false,
+      cardsUsed: false,
+      eliminated: [],
+      timer: QUESTION_TIME_LIMIT,
+      timerId: null,
+      timerPaused: false,
+      reserve: [],
+      ended: false,
+      totalTime: 0,
+      qStart: 0
+    };
+
+    function handleLogoError(img) {
+      img.classList.add('hidden');
+      document.getElementById('header-logo-fallback')?.classList.remove('hidden');
+    }
+
+    function handleQrError(img) {
+      img.classList.add('hidden');
+      const fb = document.getElementById('qr-fallback');
+      if (fb) { fb.classList.remove('hidden'); fb.classList.add('flex'); }
+    }
+
+    function escapeHtml(value) {
+      const map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+      return String(value ?? '').replace(/[&<>"']/g, c => map[c]);
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // Público: a certa tende a liderar, mas sem porcentagem fixa; soma sempre 100.
+    function audiencePercents(correctIdx) {
+      const correctPct = 42 + Math.floor(Math.random() * 29); // 42–70%
+      let rest = 100 - correctPct;
+      const wrongIdx = [0, 1, 2, 3].filter(i => i !== correctIdx);
+      const weights = wrongIdx.map(() => 0.5 + Math.random());
+      const totalW = weights.reduce((a, b) => a + b, 0);
+      const pcts = [0, 0, 0, 0];
+      pcts[correctIdx] = correctPct;
+      wrongIdx.forEach((idx, k) => {
+        pcts[idx] = k === wrongIdx.length - 1 ? rest : Math.round((weights[k] / totalW) * (100 - correctPct));
+        rest -= pcts[idx];
+      });
+      return pcts;
+    }
+
+    function formatMunds(v) {
+      return `MD$ ${Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function formatTime(s) {
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}m ${String(r).padStart(2, '0')}s`;
+    }
+
+    function toast(msg) {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto rounded-2xl border border-yellow-400/40 bg-mundao-surface px-4 py-3 text-xs sm:text-sm font-semibold text-yellow-100 shadow-2xl animate-fade-in';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function toggleSound() {
+      state.muted = !state.muted;
+      localStorage.setItem('mundao-muted', state.muted ? '1' : '0');
+      document.getElementById('sound-icon').textContent = state.muted ? '🔇' : '🔊';
+      document.getElementById('sound-label').textContent = state.muted ? 'Mudo' : 'Som';
+    }
+
+    let audioCtx = null;
+    function playTone(kind) {
+      if (state.muted) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const notes = kind === 'good' ? [[880, 0.12], [1318, 0.18]] : [[220, 0.25]];
+        notes.forEach(([freq, dur], i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = kind === 'good' ? 'sine' : 'sawtooth';
+          osc.frequency.value = freq;
+          const t = audioCtx.currentTime + i * 0.12;
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(0.08, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+        });
+      } catch (e) { /* áudio indisponível */ }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`)?.classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = `nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 ${
+          active ? 'bg-yellow-400 text-slate-950 font-extrabold' : 'text-slate-300 hover:text-white'
+        }`;
+      });
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = `nav-btn-mobile flex flex-col items-center px-2 py-1 rounded-lg ${
+          active ? 'text-yellow-300 font-bold' : 'text-slate-300'
+        }`;
+      });
+      if (tab === 'ranking') renderRanking();
+      if (tab === 'moderation') renderModeration();
+    }
+
+    function goHome() {
+      stopTimer();
+      resetToStartScreen();
+      switchTab('play');
+    }
+
+    function openDonateModal() { document.getElementById('donate-modal').classList.remove('hidden'); }
+    function closeDonateModal() { document.getElementById('donate-modal').classList.add('hidden'); }
+
+    let authMode = 'login';
+    function openAuthModal(mode) {
+      authMode = mode === 'register' ? 'register' : 'login';
+      renderAuthMode();
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+    function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+    function toggleAuthMode() { authMode = authMode === 'login' ? 'register' : 'login'; renderAuthMode(); }
+    function renderAuthMode() {
+      document.getElementById('auth-modal-title').textContent = authMode === 'login' ? '👤 Entrar' : '👤 Criar conta';
+      document.getElementById('auth-submit-btn').textContent = authMode === 'login' ? 'Entrar' : 'Cadastrar';
+      document.getElementById('auth-switch-btn').textContent = authMode === 'login' ? 'Não tem conta? Cadastre-se' : 'Já tem conta? Entrar';
+    }
+    function closeAudienceModal() { document.getElementById('audience-modal').classList.add('hidden'); game.timerPaused = false; }
+    function closeCardsModal() { document.getElementById('cards-modal').classList.add('hidden'); game.timerPaused = false; }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      if (!sb) { toast('Serviço de contas indisponível no momento.'); return; }
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      if (authMode === 'login') {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) { toast('E-mail ou senha inválidos.'); return; }
+        applyAuthUser(data.user);
+        closeAuthModal();
+        toast(`Conectado como ${data.user.email}`);
+      } else {
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error) { toast(error.message || 'Não foi possível criar a conta.'); return; }
+        if (data.user && !data.session) {
+          toast('Conta criada! Confirme seu e-mail antes de entrar.');
+          closeAuthModal();
+          return;
+        }
+        applyAuthUser(data.user);
+        closeAuthModal();
+        toast(`Bem-vindo(a), ${data.user.email}`);
+      }
+      e.target.reset();
+    }
+
+async function logoutUser() {
+  if (sb) await sb.auth.signOut();
+  applyAuthUser(null);
+  toast('Você saiu da conta.');
+}
+
+function applyAuthUser(user) {
+  state.currentUser = user ? { email: user.email } : null;
+  document.getElementById('auth-header-logged-out').classList.toggle('hidden', Boolean(user));
+  const li = document.getElementById('auth-header-logged-in');
+  li.classList.toggle('hidden', !user);
+  li.classList.toggle('flex', Boolean(user));
+  if (user) document.getElementById('header-user-email').textContent = user.email;
+  if (!document.getElementById('tab-moderation').classList.contains('hidden')) renderModeration();
+}
+
+    function selectLevel(lvl) {
+      game.level = lvl;
+      document.querySelectorAll('.level-btn').forEach(b => {
+        const active = b.dataset.level === lvl;
+        b.className = `level-btn px-3.5 py-1.5 rounded-xl text-xs ${active ? 'font-black bg-yellow-400 text-slate-950' : 'font-bold text-slate-300 hover:text-white'}`;
+      });
+    }
+
+    function selectTopic(topic) {
+      game.topic = topic;
+      document.querySelectorAll('.topic-btn').forEach(b => {
+        const active = b.dataset.topic === topic;
+        b.className = `topic-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border ${active ? 'bg-yellow-400 text-slate-950 border-yellow-300' : 'bg-mundao-card text-slate-200 border-mundao-border'}`;
+      });
+    }
+
+    function buildDeck() {
+      const byTopic = game.topic === 'Todos' ? state.approved : state.approved.filter(q => q.category === game.topic);
+      const topicPool = byTopic.length ? byTopic : state.approved;
+      let deck = [], reserve = [];
+      if (game.level === 'mix') {
+        // Progressão clássica: 5 fáceis, 5 médias, 5 difíceis (embaralhadas dentro de cada faixa).
+        const used = new Set();
+        for (const diff of ['facil', 'medio', 'dificil']) {
+          const faixa = shuffle(topicPool.filter(q => q.diff === diff && !used.has(q.id)));
+          const picked = faixa.slice(0, 5);
+          picked.forEach(q => used.add(q.id));
+          deck.push(...picked);
+          reserve.push(...faixa.slice(5));
+        }
+        if (deck.length < 15) {
+          const extra = shuffle(state.approved.filter(q => !used.has(q.id)));
+          deck.push(...extra.slice(0, 15 - deck.length));
+          reserve.push(...extra.slice(15 - deck.length));
+        }
+      } else {
+        const preferred = shuffle(topicPool.filter(q => q.diff === game.level));
+        const restTopic = shuffle(topicPool.filter(q => q.diff !== game.level));
+        const restAll = shuffle(state.approved.filter(q => !topicPool.includes(q)));
+        const ordered = [...preferred, ...restTopic, ...restAll];
+        deck = ordered.slice(0, 15);
+        reserve = ordered.slice(15);
+      }
+      return { deck, reserve: shuffle(reserve) };
+    }
+
+    function startGame() {
+      const built = buildDeck();
+      game.deck = built.deck;
+      game.reserve = built.reserve;
+      game.ended = false;
+      game.index = 0;
+      game.correctCount = 0;
+      game.skipsLeft = 3;
+      game.atlasUsed = false;
+      game.audienceUsed = false;
+      game.cardsUsed = false;
+      game.totalTime = 0;
+      document.getElementById('quiz-start-screen').classList.add('hidden');
+      document.getElementById('quiz-end-screen').classList.add('hidden');
+      document.getElementById('quiz-active-screen').classList.remove('hidden');
+      renderQuestion();
+    }
+
+    function resetToStartScreen() {
+      stopTimer();
+      document.getElementById('quiz-active-screen').classList.add('hidden');
+      document.getElementById('quiz-end-screen').classList.add('hidden');
+      document.getElementById('quiz-start-screen').classList.remove('hidden');
+    }
+
+    function stopTimer() {
+      if (game.timerId) { clearInterval(game.timerId); game.timerId = null; }
+    }
+
+    function startTimer() {
+      stopTimer();
+      game.timer = QUESTION_TIME_LIMIT;
+      game.qStart = Date.now();
+      document.getElementById('timer-value').textContent = game.timer;
+      document.getElementById('timer-bar').style.width = '100%';
+      game.timerPaused = false;
+      game.timerId = setInterval(() => {
+        if (game.timerPaused) return;
+        if (game.answered) return stopTimer();
+        game.timer--;
+        document.getElementById('timer-value').textContent = game.timer;
+        document.getElementById('timer-bar').style.width = `${Math.max(0, (game.timer / QUESTION_TIME_LIMIT) * 100)}%`;
+        if (game.timer <= 0) {
+          stopTimer();
+          game.totalTime += QUESTION_TIME_LIMIT;
+          endGame('timeout', game.index >= 10 ? 50000 : game.index >= 5 ? 5000 : 0);
+        }
+      }, 1000);
+    }
+
+    function renderQuestion() {
+      game.answered = false;
+      game.eliminated = [];
+      const q = game.deck[game.index];
+      const step = PRIZE_LADDER[game.index];
+      document.getElementById('q-category-badge').textContent = q.category;
+      document.getElementById('q-category-badge').className = 'px-3 py-1 rounded-full text-xs font-extrabold border bg-yellow-400/15 text-yellow-300 border-yellow-400/40';
+      document.getElementById('q-step-badge').textContent = `Pergunta ${step.step}/15`;
+      document.getElementById('q-current-prize').textContent = formatMunds(step.value);
+      document.getElementById('stop-value-label').textContent = formatMunds(game.index === 0 ? 0 : PRIZE_LADDER[game.index - 1].value);
+      document.getElementById('q-text').textContent = q.question;
+      document.getElementById('feedback-box').classList.add('hidden');
+      document.getElementById('skip-count').textContent = game.skipsLeft;
+
+      const visual = document.getElementById('q-visual-container');
+      if (q.image) {
+        visual.classList.remove('hidden');
+        visual.innerHTML = `<img src="${escapeHtml(q.image)}" alt="Imagem da pergunta" class="h-28 sm:h-36 object-contain rounded-xl border border-mundao-border bg-white/90 p-1.5 shadow-lg" />`;
+      } else {
+        visual.classList.add('hidden');
+        visual.innerHTML = '';
+      }
+
+      const opts = document.getElementById('options-container');
+      opts.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = `opt-btn-${i}`;
+        btn.className = 'w-full text-left px-4 py-3.5 rounded-2xl bg-mundao-card hover:bg-mundao-royal border border-mundao-border text-white font-semibold flex items-center gap-3';
+        btn.innerHTML = `<span class="w-8 h-8 rounded-xl bg-mundao-bg border border-yellow-400/40 text-yellow-300 font-black flex items-center justify-center">${LETTERS[i]}</span><span>${escapeHtml(opt)}</span>`;
+        btn.onclick = () => selectAnswer(i);
+        opts.appendChild(btn);
+      });
+
+      const ladder = document.getElementById('desktop-ladder-list');
+      ladder.innerHTML = '';
+      [...PRIZE_LADDER].reverse().forEach(item => {
+        const row = document.createElement('div');
+        row.className = `flex justify-between px-3 py-1.5 rounded-xl text-xs font-bold ${item.step - 1 === game.index ? 'bg-yellow-400 text-slate-950' : item.safe ? 'text-emerald-300' : 'text-slate-400'}`;
+        row.innerHTML = `<span>${item.step} ${item.safe ? '🛡️' : ''}</span><span>${formatMunds(item.value)}</span>`;
+        ladder.appendChild(row);
+      });
+
+      startTimer();
+    }
+
+    function selectAnswer(idx) {
+      if (game.answered || game.eliminated.includes(idx)) return;
+      game.answered = true;
+      game.timerPaused = false;
+      stopTimer();
+      game.totalTime += Math.max(1, QUESTION_TIME_LIMIT - game.timer);
+      const q = game.deck[game.index];
+      const ok = idx === q.correct;
+      playTone(ok ? 'good' : 'bad');
+
+      const fb = document.getElementById('feedback-box');
+      fb.classList.remove('hidden');
+      fb.className = `p-4 sm:p-5 rounded-2xl border mb-6 ${ok ? 'bg-emerald-500/10 border-emerald-400/40' : 'bg-rose-500/10 border-rose-400/40'}`;
+      document.getElementById('feedback-icon').textContent = ok ? '🎉' : '❌';
+      document.getElementById('feedback-title').textContent = ok ? 'Certa resposta!' : `Resposta certa: ${q.options[q.correct]}`;
+      document.getElementById('feedback-text').textContent = q.explanation;
+
+      const nextBtn = document.getElementById('feedback-next-btn');
+      if (ok) {
+        game.correctCount++;
+        nextBtn.textContent = game.index === 14 ? 'Ver Vitória!' : 'Próxima →';
+        nextBtn.className = 'px-6 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm';
+        nextBtn.onclick = () => game.index === 14 ? endGame('victory', 1000000) : (game.index++, renderQuestion());
+      } else {
+        const safe = game.index >= 10 ? 50000 : game.index >= 5 ? 5000 : 0;
+        nextBtn.textContent = `Ver Resultado (${formatMunds(safe)})`;
+        nextBtn.className = 'px-6 py-2.5 rounded-xl bg-rose-500 text-white font-extrabold text-sm';
+        nextBtn.onclick = () => endGame('defeat', safe);
+      }
+    }
+
+    function stopGame() {
+      if (game.answered || game.ended) { toast('Você já respondeu: use o botão do resultado.'); return; }
+      stopTimer();
+      const prize = game.index === 0 ? 0 : PRIZE_LADDER[game.index - 1].value;
+      endGame('stop', prize);
+    }
+
+    function endGame(reason, prize) {
+      if (game.ended) return;
+      game.ended = true;
+      game.timerPaused = false;
+      closeAudienceModal(); closeCardsModal();
+      stopTimer();
+      const helpsUsed = (3 - game.skipsLeft) + (game.atlasUsed ? 1 : 0) + (game.audienceUsed ? 1 : 0) + (game.cardsUsed ? 1 : 0);
+      if (prize > 0) {
+        state.ranking.push({
+          email: state.currentUser?.email || 'Visitante',
+          prize,
+          timeSeconds: game.totalTime || 30,
+          helpsUsed
+        });
+        if (sb) {
+          const email = state.currentUser?.email || 'Visitante';
+          const base = { email, prize, time_seconds: game.totalTime || 30 };
+          sb.from('ranking_entries').insert({ ...base, helps_used: helpsUsed })
+            .then(({ error }) => {
+              if (error) {
+                sb.from('ranking_entries').insert(base).then(() => carregarDadosDoSupabase());
+              } else {
+                carregarDadosDoSupabase();
+              }
+            });
+        }
+
+      }
+      if (prize > state.highScore) state.highScore = prize;
+      localStorage.setItem('mundao-highscore', String(state.highScore));
+      document.getElementById('header-highscore').textContent = formatMunds(state.highScore);
+      document.getElementById('quiz-active-screen').classList.add('hidden');
+      document.getElementById('quiz-end-screen').classList.remove('hidden');
+      document.getElementById('end-title').textContent = reason === 'victory' ? 'Campeão do Mundão!' : 'Fim de Jogo!';
+      document.getElementById('end-subtitle').textContent = reason === 'stop' ? 'Você parou com segurança.' : 'Confira seu desempenho.';
+      document.getElementById('end-score').textContent = formatMunds(prize);
+      document.getElementById('end-correct-count').textContent = `${game.correctCount}/15`;
+      document.getElementById('end-total-time').textContent = formatTime(game.totalTime);
+      document.getElementById('end-helps-used').textContent = helpsUsed;
+    }
+
+    function useSkip() {
+      if (game.skipsLeft <= 0 || game.answered) return;
+      const seen = new Set(game.deck.map(q => q.id));
+      const nextIdx = (game.reserve || []).findIndex(q => !seen.has(q.id));
+      if (nextIdx === -1) { toast('Sem perguntas novas para pular nesta partida.'); return; }
+      game.skipsLeft--;
+      game.totalTime += Math.max(0, QUESTION_TIME_LIMIT - game.timer);
+      game.deck[game.index] = game.reserve.splice(nextIdx, 1)[0];
+      renderQuestion();
+      toast('Pergunta pulada!');
+    }
+
+    function useAtlas() {
+      if (game.atlasUsed || game.answered) return;
+      game.atlasUsed = true;
+      game.timerPaused = true;
+      const q = game.deck[game.index];
+      toast(`Atlas: ${LETTERS[q.correct]}) ${q.options[q.correct]}`);
+    }
+
+    function useAudience() {
+      if (game.audienceUsed || game.answered) return;
+      game.audienceUsed = true;
+      game.timerPaused = true;
+      const q = game.deck[game.index];
+      const pcts = audiencePercents(q.correct);
+      const bars = document.getElementById('audience-bars');
+      bars.innerHTML = q.options.map((opt, i) => {
+        const pct = pcts[i];
+        return `<div class="text-xs font-bold">${LETTERS[i]}) ${escapeHtml(opt)} — ${pct}%</div><div class="h-2 rounded-full bg-mundao-bg overflow-hidden"><div class="h-full bg-sky-400" style="width:${pct}%"></div></div>`;
+      }).join('');
+      document.getElementById('audience-modal').classList.remove('hidden');
+    }
+
+    function openCardsModal() {
+      if (game.cardsUsed || game.answered) return;
+      game.timerPaused = true;
+      const grid = document.getElementById('cards-grid');
+      grid.innerHTML = '';
+      document.getElementById('cards-result-text').classList.add('hidden');
+      document.getElementById('cards-close-btn').classList.add('hidden');
+      const opts = shuffle([
+        { label: 'Ás', count: 1 }, { label: '2', count: 2 },
+        { label: '3', count: 3 }, { label: 'Rei', count: 0 }
+      ]);
+      let picked = false;
+      opts.forEach(c => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'h-28 rounded-2xl bg-gradient-to-br from-mundao-royal to-mundao-card border-2 border-yellow-400/60 font-black text-yellow-300 text-3xl';
+        card.textContent = '🂠';
+        card.setAttribute('aria-label', 'Carta virada');
+        card.onclick = () => {
+          if (picked) return;
+          picked = true;
+          game.cardsUsed = true;
+          grid.querySelectorAll('button').forEach(b => { b.disabled = true; b.classList.add('opacity-60'); });
+          card.disabled = false;
+          card.classList.remove('opacity-60');
+          card.textContent = c.label;
+          card.classList.remove('text-3xl');
+          card.classList.add('text-lg', 'bg-yellow-400', 'text-slate-950');
+          const q = game.deck[game.index];
+          const wrongs = shuffle([0, 1, 2, 3].filter(i => i !== q.correct)).slice(0, c.count);
+          wrongs.forEach(i => {
+            game.eliminated.push(i);
+            const b = document.getElementById(`opt-btn-${i}`);
+            if (b) { b.classList.add('opacity-25', 'line-through'); b.disabled = true; }
+          });
+          document.getElementById('cards-result-text').textContent = `${c.label}: eliminou ${c.count} errada(s).`;
+          document.getElementById('cards-result-text').classList.remove('hidden');
+          document.getElementById('cards-close-btn').classList.remove('hidden');
+        };
+        grid.appendChild(card);
+      });
+      document.getElementById('cards-modal').classList.remove('hidden');
+    }
+
+    function renderRanking() {
+      const sorted = [...state.ranking].sort((a, b) =>
+        (b.prize - a.prize) || (a.timeSeconds - b.timeSeconds) || (a.helpsUsed - b.helpsUsed)
+      );
+      const tbody = document.getElementById('ranking-table-body');
+      if (!sorted.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-3 py-6 text-center text-slate-400">Nenhuma partida registrada ainda. Jogue a primeira!</td></tr>';
+        return;
+      }
+      tbody.innerHTML = sorted.map((r, i) => `
+        <tr>
+          <td class="px-3 py-3 text-center font-black">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}º`}</td>
+          <td class="px-3 py-3 font-bold text-white">${escapeHtml(String(r.email || 'Visitante').split('@')[0])}</td>
+          <td class="px-3 py-3 text-center text-sky-300">${formatTime(r.timeSeconds)}</td>
+          <td class="px-3 py-3 text-center text-emerald-300">${r.helpsUsed}</td>
+          <td class="px-3 py-3 text-right font-black text-yellow-300">${formatMunds(r.prize)}</td>
+        </tr>
+      `).join('');
+    }
+
+        async function handleQuestionSubmit(e) {
+      e.preventDefault();
+      const payload = {
+        category: document.getElementById('sub-category').value,
+        difficulty: document.getElementById('sub-difficulty').value,
+        question: document.getElementById('sub-question').value.trim(),
+        options: [0, 1, 2, 3].map(i => document.getElementById(`sub-opt-${i}`).value.trim()),
+        correct: Number(document.getElementById('sub-correct').value),
+        explanation: document.getElementById('sub-explanation').value.trim() || 'Curiosidade do Canal Mundano.'
+      };
+
+      let dbId = null;
+      if (sb) {
+        const { data: inserted, error } = await sb.from('questions').insert({
+          ...payload,
+          author_email: state.currentUser?.email || null,
+          status: 'pending'
+        }).select('id').single();
+        if (error) {
+          console.error('Erro ao enviar pergunta:', error.message);
+        } else if (inserted) {
+          dbId = inserted.id;
+        }
+      }
+
+      state.pending.unshift({
+        id: 'p-' + Date.now(),
+        dbId,
+        ...payload,
+        diff: { 'Fácil': 'facil', 'Média': 'medio', 'Difícil': 'dificil' }[payload.difficulty] || 'medio'
+      });
+
+      updateBadges();
+      e.target.reset();
+      toast('Pergunta enviada para moderação!');
+    }
+function isAdmin() {
+  const email = state.currentUser?.email?.toLowerCase();
+  return Boolean(email && ADMIN_EMAILS.map(e => e.toLowerCase()).includes(email));
+}
+
+function renderModeration() {
+  const box = document.getElementById('moderation-pending-list');
+  if (!isAdmin()) {
+    box.innerHTML = '<div class="rounded-2xl border border-yellow-400/40 bg-mundao-surface p-6 text-center text-sm font-bold text-white">Acesso restrito a moderadores. Faça login com a conta de admin.</div>';
+    return;
+  }
+  if (!state.pending.length) {
+    box.innerHTML = '<div class="rounded-2xl border border-mundao-border bg-mundao-surface p-5 text-sm text-slate-400">Nenhuma pergunta pendente.</div>';
+    return;
+  }
+  box.innerHTML = state.pending.map(q => `
+    <div class="rounded-2xl border border-mundao-border bg-mundao-surface p-4">
+      <div class="text-xs text-yellow-300 font-bold mb-1">${escapeHtml(q.category)} • ${escapeHtml(q.difficulty || q.diff || '')}</div>
+      <div class="font-bold text-white mb-2">${escapeHtml(q.question)}</div>
+      <ul class="text-xs text-slate-300 mb-3 space-y-0.5">${(q.options || []).map((opt, i) => `<li class="${i === q.correct ? 'text-emerald-300 font-bold' : ''}">${LETTERS[i]}) ${escapeHtml(opt)}${i === q.correct ? ' ✓' : ''}</li>`).join('')}</ul>
+      <div class="flex gap-2">
+        <button type="button" onclick="approveQ('${q.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">✅ Aprovar</button>
+        <button type="button" onclick="rejectQ('${q.id}')" class="px-3.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-200 font-bold text-xs">❌ Reprovar</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+    function approveQ(id) {
+      const idx = state.pending.findIndex(q => q.id === id);
+      if (idx === -1) return;
+      const [item] = state.pending.splice(idx, 1);
+      state.approved.push(item);
+      if (sb && item.dbId) {
+        sb.from('questions').update({ status: 'approved' }).eq('id', item.dbId)
+          .then(({ error }) => { if (error) console.error('Erro ao aprovar:', error.message); carregarDadosDoSupabase(); });
+      }
+      updateBadges();
+      renderModeration();
+      toast('Pergunta aprovada!');
+    }
+
+    function rejectQ(id) {
+      const item = state.pending.find(q => q.id === id);
+      state.pending = state.pending.filter(q => q.id !== id);
+      if (sb && item && item.dbId) {
+        sb.from('questions').delete().eq('id', item.dbId)
+          .then(({ error }) => { if (error) console.error('Erro ao reprovar:', error.message); });
+      }
+      updateBadges();
+      renderModeration();
+      toast('Pergunta reprovada.');
+    }
+
+    function updateBadges() {
+      document.getElementById('badge-pending-desktop').textContent = state.pending.length;
+      document.getElementById('badge-pending-mobile').textContent = state.pending.length;
+    }
+
+document.addEventListener('DOMContentLoaded', async () => {
+  state.highScore = Number(localStorage.getItem('mundao-highscore') || 0);
+  state.muted = localStorage.getItem('mundao-muted') === '1';
+  document.getElementById('header-highscore').textContent = formatMunds(state.highScore);
+  document.getElementById('sound-icon').textContent = state.muted ? '🔇' : '🔊';
+  document.getElementById('sound-label').textContent = state.muted ? 'Mudo' : 'Som';
+  if (sb) {
+    const { data } = await sb.auth.getSession();
+    applyAuthUser(data.session?.user || null);
+    await carregarDadosDoSupabase();
+  } else {
+    applyAuthUser(null);
+  }
+  updateBadges();
+  switchTab('play');
+});
+  </script>
+</body>
+</html>
