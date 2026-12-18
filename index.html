@@ -661,26 +661,31 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
     function closeAudienceModal() { document.getElementById('audience-modal').classList.add('hidden'); game.timerPaused = false; }
     function closeCardsModal() { document.getElementById('cards-modal').classList.add('hidden'); game.timerPaused = false; }
 
-    function handleSimpleLogin(e) {
-      e.preventDefault();
-      const email = document.getElementById('auth-email').value.trim();
-      state.currentUser = { email };
-      document.getElementById('auth-header-logged-out').classList.add('hidden');
-      const li = document.getElementById('auth-header-logged-in');
-      li.classList.remove('hidden');
-      li.classList.add('flex');
-      document.getElementById('header-user-email').textContent = email;
-      closeAuthModal();
-      toast(`Conectado como ${email}`);
-    }
+    async function handleSimpleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) { toast('E-mail ou senha inválidos.'); return; }
+  applyAuthUser(data.user);
+  closeAuthModal();
+  toast(`Conectado como ${data.user.email}`);
+}
 
-    function logoutUser() {
-      state.currentUser = null;
-      document.getElementById('auth-header-logged-out').classList.remove('hidden');
-      const li = document.getElementById('auth-header-logged-in');
-      li.classList.add('hidden');
-      li.classList.remove('flex');
-    }
+async function logoutUser() {
+  await sb.auth.signOut();
+  applyAuthUser(null);
+}
+
+function applyAuthUser(user) {
+  state.currentUser = user ? { email: user.email } : null;
+  document.getElementById('auth-header-logged-out').classList.toggle('hidden', Boolean(user));
+  const li = document.getElementById('auth-header-logged-in');
+  li.classList.toggle('hidden', !user);
+  li.classList.toggle('flex', Boolean(user));
+  if (user) document.getElementById('header-user-email').textContent = user.email;
+  if (!document.getElementById('tab-moderation').classList.contains('hidden')) renderModeration();
+}
 
     function selectLevel(lvl) {
       game.level = lvl;
