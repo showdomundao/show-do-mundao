@@ -54,6 +54,11 @@
     .playing-card.flipped .playing-card-inner { transform: rotateY(180deg); }
     .card-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
     .card-front { transform: rotateY(180deg); }
+    @keyframes atlasBlink {
+      0%, 100% { background-color: #10264d; border-color: #1e3a6e; box-shadow: none; }
+      50% { background-color: rgba(16, 185, 129, 0.55); border-color: #34d399; box-shadow: 0 0 20px rgba(52, 211, 153, 0.85); }
+    }
+    .atlas-blink { animation: atlasBlink 0.8s ease-in-out infinite; }
   </style>
 </head>
 <body class="font-sans antialiased selection:bg-yellow-400 selection:text-slate-950">
@@ -414,8 +419,14 @@
       </div>
       <form onsubmit="handleAuth(event)" class="space-y-3">
         <input id="auth-email" type="email" required autocomplete="email" placeholder="Seu e-mail" class="w-full rounded-xl bg-mundao-bg border border-mundao-border px-3.5 py-2.5 text-sm text-white" />
-        <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="Sua senha (mín. 6 caracteres)" class="w-full rounded-xl bg-mundao-bg border border-mundao-border px-3.5 py-2.5 text-sm text-white" />
-        <p id="auth-hint" class="hidden text-[11px] text-slate-400">Você receberá um e-mail para confirmar o cadastro.</p>
+        <div class="relative">
+          <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="Sua senha (mín. 6 caracteres)" class="w-full rounded-xl bg-mundao-bg border border-mundao-border pl-3.5 pr-12 py-2.5 text-sm text-white" />
+          <button type="button" id="auth-toggle-pass" onclick="togglePasswordVisibility()" title="Mostrar/ocultar senha" aria-label="Mostrar ou ocultar senha" class="absolute inset-y-0 right-0 px-3 text-lg text-slate-300 hover:text-white">👁️</button>
+        </div>
+        <div id="auth-confirm-wrap" class="hidden">
+          <input id="auth-password-confirm" type="password" minlength="6" autocomplete="new-password" placeholder="Confirme a senha" class="w-full rounded-xl bg-mundao-bg border border-mundao-border px-3.5 py-2.5 text-sm text-white" />
+        </div>
+        <p id="auth-hint" class="hidden text-[11px] text-slate-400">Cadastro imediato: não é preciso confirmar por e-mail.</p>
         <button type="submit" id="auth-submit" class="w-full py-3 rounded-xl bg-yellow-400 text-slate-950 font-black text-sm">Entrar</button>
       </form>
     </div>
@@ -722,6 +733,18 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       document.getElementById('auth-submit').textContent = reg ? 'Criar conta' : 'Entrar';
       document.getElementById('auth-password').autocomplete = reg ? 'new-password' : 'current-password';
       document.getElementById('auth-hint').classList.toggle('hidden', !reg);
+      document.getElementById('auth-confirm-wrap').classList.toggle('hidden', !reg);
+      const conf = document.getElementById('auth-password-confirm');
+      conf.required = reg;
+      conf.value = '';
+    }
+
+    function togglePasswordVisibility() {
+      const p1 = document.getElementById('auth-password');
+      const p2 = document.getElementById('auth-password-confirm');
+      const show = p1.type === 'password';
+      p1.type = p2.type = show ? 'text' : 'password';
+      document.getElementById('auth-toggle-pass').textContent = show ? '🙈' : '👁️';
     }
 
     function openAuthModal(mode) {
@@ -747,10 +770,17 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       btn.disabled = true;
       try {
         if (authMode === 'register') {
+          const confirm = document.getElementById('auth-password-confirm').value;
+          if (password !== confirm) { toast('As senhas não conferem. Digite novamente.'); return; }
           const { data, error } = await sb.auth.signUp({ email, password });
           if (error) { toast(authErrorMessage(error)); return; }
+          if (!data.session) {
+            // Se o Supabase ainda exigir confirmação por e-mail, entra direto após o cadastro.
+            const login = await sb.auth.signInWithPassword({ email, password });
+            if (login.error) { toast('Cadastro feito! Se não conseguir entrar, desative "Confirm email" no Supabase.'); closeAuthModal(); return; }
+          }
           closeAuthModal();
-          toast(data.session ? 'Conta criada! Você já está conectado.' : 'Cadastro feito! Confirme seu e-mail para entrar.');
+          toast('Conta criada! Você já está conectado.');
         } else {
           const { data, error } = await sb.auth.signInWithPassword({ email, password });
           if (error) { toast(authErrorMessage(error)); return; }
@@ -758,6 +788,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
           toast(`Conectado como ${data.user.email}`);
         }
         document.getElementById('auth-password').value = '';
+        document.getElementById('auth-password-confirm').value = '';
       } catch (err) {
         console.error(err);
         toast('Erro de conexão. Tente novamente.');
@@ -929,6 +960,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       if (game.answered || game.eliminated.includes(idx)) return;
       game.answered = true;
       stopTimer();
+      document.querySelectorAll('.atlas-blink').forEach(el => el.classList.remove('atlas-blink'));
       game.totalTime += Math.max(1, QUESTION_TIME_LIMIT - game.timer);
       const q = game.deck[game.index];
       const ok = idx === q.correct;
@@ -1012,7 +1044,9 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       if (game.atlasUsed || game.answered) return;
       game.atlasUsed = true;
       const q = game.deck[game.index];
-      toast(`Atlas: ${LETTERS[q.correct]}) ${q.options[q.correct]}`);
+      const btn = document.getElementById(`opt-btn-${q.correct}`);
+      if (btn) btn.classList.add('atlas-blink');
+      toast('Atlas: a alternativa correta está piscando!');
     }
 
     function useAudience() {
