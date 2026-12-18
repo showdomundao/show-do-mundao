@@ -219,7 +219,7 @@
           </div>
 
           <div class="w-full h-2 rounded-full bg-mundao-bg overflow-hidden mb-5">
-            <div id="timer-bar" class="h-full bg-gradient-to-r from-emerald-400 via-yellow-400 to-amber-500 transition-all duration-1000 linear" style="width: 100%"></div>
+            <div id="timer-bar" class="h-full bg-gradient-to-r from-emerald-400 via-yellow-400 to-amber-500 transition-all duration-1000 ease-linear" style="width: 100%"></div>
           </div>
 
           <div id="q-visual-container" class="hidden mb-5 flex justify-center"></div>
@@ -393,7 +393,7 @@
         </div>
       </div>
       <p class="text-sm font-bold text-white mb-5">
-        Aponte a camera para esse QR Code e faça qualquer doação
+        Aponte a câmera para esse QR Code e faça qualquer doação
       </p>
       <button type="button" onclick="closeDonateModal()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm">
         Fechar
@@ -408,9 +408,15 @@
         <h3 class="font-black text-lg text-yellow-300">👤 Entrar / Cadastro</h3>
         <button type="button" onclick="closeAuthModal()" class="text-slate-400 hover:text-white text-xl">✕</button>
       </div>
-      <form onsubmit="handleSimpleLogin(event)" class="space-y-3">
-        <input id="auth-email" type="password" required placeholder="Sua senha" class="w-full rounded-xl bg-mundao-bg border border-mundao-border px-3.5 py-2.5 text-sm text-white" />
-        <button type="submit" class="w-full py-3 rounded-xl bg-yellow-400 text-slate-950 font-black text-sm">Continuar</button>
+      <div class="grid grid-cols-2 gap-1 p-1 mb-4 rounded-xl bg-mundao-bg border border-mundao-border">
+        <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="px-3 py-2 rounded-lg text-sm font-extrabold bg-yellow-400 text-slate-950">Entrar</button>
+        <button type="button" id="auth-tab-register" onclick="setAuthMode('register')" class="px-3 py-2 rounded-lg text-sm font-bold text-slate-300 hover:text-white">Criar conta</button>
+      </div>
+      <form onsubmit="handleAuth(event)" class="space-y-3">
+        <input id="auth-email" type="email" required autocomplete="email" placeholder="Seu e-mail" class="w-full rounded-xl bg-mundao-bg border border-mundao-border px-3.5 py-2.5 text-sm text-white" />
+        <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="Sua senha (mín. 6 caracteres)" class="w-full rounded-xl bg-mundao-bg border border-mundao-border px-3.5 py-2.5 text-sm text-white" />
+        <p id="auth-hint" class="hidden text-[11px] text-slate-400">Você receberá um e-mail para confirmar o cadastro.</p>
+        <button type="submit" id="auth-submit" class="w-full py-3 rounded-xl bg-yellow-400 text-slate-950 font-black text-sm">Entrar</button>
       </form>
     </div>
   </div>
@@ -438,7 +444,7 @@
   <script>
 const SUPABASE_URL = 'https://uttjopwdsjvcywblduex.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_iH5mbNVy0NtyctkSPW3isw_gbotmp8o';
-const ADMIN_EMAIL = 'showdomundao@gmail.com';
+const ADMIN_EMAILS = ['showdomundao@gmail.com'];
 const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
@@ -476,7 +482,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       { id: '18', category: 'Geografia', diff: 'dificil', question: 'Qual país africano tem o maior número de línguas faladas?', options: ['Nigéria', 'Etiópia', 'Quênia', 'Camarões'], correct: 0, explanation: 'A Nigéria tem mais de 500 línguas.' },
       { id: '19', category: 'Geografia', diff: 'dificil', question: 'Qual é a capital da Mongólia?', options: ['Astana', 'Ulaanbaatar', 'Bishkek', 'Tashkent'], correct: 1, explanation: 'Ulaanbaatar concentra quase metade da população mongol.' },
       { id: '20', category: 'Geografia', diff: 'dificil', question: 'Qual lago é o mais profundo do mundo?', options: ['Vitória', 'Superior', 'Baikal', 'Tanganica'], correct: 2, explanation: 'O Baikal, na Sibéria, passa de 1.600 m de profundidade.' },
-      { id: '21', category: 'Geografia', diff: 'dificil', question: 'Qual país é atravessado pelo rio Mekong em sua capital, Vientiane?', options: ['Camboja', 'Laos', 'Vietnã', 'Tailândia'], correct: 1, explanation: 'Vientiane, capital do Laos, fica às margens do Mekong.' },
+      { id: '21', category: 'Geografia', diff: 'dificil', question: 'Vientiane, capital às margens do rio Mekong, pertence a qual país?', options: ['Camboja', 'Laos', 'Vietnã', 'Tailândia'], correct: 1, explanation: 'Vientiane é a capital do Laos e fica na margem do Mekong.' },
       { id: '22', category: 'Línguas', diff: 'facil', question: 'Como se diz "obrigado" em espanhol?', options: ['Merci', 'Gracias', 'Grazie', 'Danke'], correct: 1, explanation: 'Gracias é "obrigado" em espanhol.' },
       { id: '23', category: 'Línguas', diff: 'facil', question: 'Qual idioma é falado na França?', options: ['Francês', 'Italiano', 'Alemão', 'Holandês'], correct: 0, explanation: 'O francês é o idioma oficial da França.' },
       { id: '24', category: 'Línguas', diff: 'facil', question: 'O mandarim é o idioma oficial de qual país?', options: ['Japão', 'Coreia do Sul', 'China', 'Tailândia'], correct: 2, explanation: 'O mandarim é a língua oficial da China.' },
@@ -485,68 +491,103 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       { id: '27', category: 'Línguas', diff: 'medio', question: 'O galego é mais parecido com qual idioma?', options: ['Basco', 'Catalão', 'Português', 'Francês'], correct: 2, explanation: 'Galego e português têm a mesma origem medieval.' },
       { id: '28', category: 'Línguas', diff: 'medio', question: 'Qual país tem o maior número de falantes de espanhol?', options: ['Espanha', 'Argentina', 'México', 'Colômbia'], correct: 2, explanation: 'O México é o país com mais falantes de espanhol.' },
       { id: '29', category: 'Línguas', diff: 'medio', question: 'O idioma quéchua é falado principalmente em qual região?', options: ['Andes', 'Amazônia', 'Patagônia', 'Caribe'], correct: 0, explanation: 'O quéchua é língua andina, herança do Império Inca.' },
-      { id: '30', category: 'Línguas', diff: 'dificil', question: 'Qual idioma europeu é isolado, sem parentes conhecidos?', options: ['Basco', 'Albanês', 'Grego', 'Armenio'], correct: 0, explanation: 'O basco não tem parentesco comprovado com outra língua.' },
+      { id: '30', category: 'Línguas', diff: 'dificil', question: 'Qual idioma europeu é isolado, sem parentes conhecidos?', options: ['Basco', 'Albanês', 'Grego', 'Armênio'], correct: 0, explanation: 'O basco não tem parentesco comprovado com outra língua.' },
       { id: '31', category: 'Línguas', diff: 'dificil', question: 'O idioma tagalo é base da língua oficial de qual país?', options: ['Indonésia', 'Filipinas', 'Malásia', 'Vietnã'], correct: 1, explanation: 'O filipino é baseado no tagalo.' },
       { id: '32', category: 'Línguas', diff: 'dificil', question: 'Qual língua tem o maior número de falantes nativos?', options: ['Inglês', 'Hindi', 'Mandarim', 'Espanhol'], correct: 2, explanation: 'O mandarim lidera em falantes nativos.' },
       { id: '33', category: 'Línguas', diff: 'dificil', question: 'O idioma islandês mudou pouco desde qual língua antiga?', options: ['Latim', 'Nórdico antigo', 'Grego antigo', 'Sânscrito'], correct: 1, explanation: 'Islandeses ainda leem sagas em nórdico antigo.' },
       { id: '34', category: 'Bandeiras', diff: 'facil', question: 'Quais são as cores da bandeira da Itália?', options: ['Verde, branco e vermelho', 'Azul, branco e vermelho', 'Preto, vermelho e amarelo', 'Verde e amarelo'], correct: 0, explanation: 'A bandeira italiana é verde, branca e vermelha.' },
       { id: '35', category: 'Bandeiras', diff: 'facil', question: 'Qual bandeira tem uma folha de bordo vermelha?', options: ['EUA', 'Canadá', 'México', 'Suíça'], correct: 1, explanation: 'A folha de bordo é o símbolo do Canadá.' },
       { id: '36', category: 'Bandeiras', diff: 'facil', question: 'Quantas estrelas tem a bandeira dos EUA?', options: ['48', '50', '52', '13'], correct: 1, explanation: 'São 50 estrelas, uma por estado.' },
-      { id: '37', category: 'Bandeiras', diff: 'facil', question: 'Qual bandeira é verde com uma estrela amarela no centro?', options: ['Vietnã', 'China', 'Mianmar', 'Camarões'], correct: 0, explanation: 'É a bandeira do Vietnã.' },
+      { id: '37', category: 'Bandeiras', diff: 'facil', question: 'Qual bandeira é vermelha com uma única estrela amarela de cinco pontas no centro?', options: ['Vietnã', 'China', 'Mianmar', 'Camarões'], correct: 0, explanation: 'A bandeira do Vietnã é vermelha com uma estrela amarela no centro.' },
       { id: '38', category: 'Bandeiras', diff: 'medio', question: 'Qual é a única bandeira nacional que não é retangular?', options: ['Suíça', 'Nepal', 'Vaticano', 'Butão'], correct: 1, explanation: 'A bandeira do Nepal tem formato de dois triângulos.' },
-      { id: '39', category: 'Bandeiras', diff: 'medio', question: 'Qual bandeira tem um sol com rosto no centro?', options: ['Uruguai', 'Argentina', 'Peru', 'Bolívia'], correct: 1, explanation: 'O Sol de Maio está na bandeira argentina.' },
+      { id: '39', category: 'Bandeiras', diff: 'medio', question: 'Qual bandeira tem, no centro da faixa branca, um sol com rosto humano?', options: ['Uruguai', 'Argentina', 'Peru', 'Bolívia'], correct: 1, explanation: 'O Sol de Maio está no centro da bandeira argentina.' },
       { id: '40', category: 'Bandeiras', diff: 'medio', question: 'Quais cores formam a bandeira da Alemanha?', options: ['Preto, vermelho e amarelo', 'Vermelho, branco e azul', 'Preto, amarelo e verde', 'Azul e amarelo'], correct: 0, explanation: 'Preto, vermelho e dourado são as cores alemãs.' },
-      { id: '41', category: 'Bandeiras', diff: 'medio', question: 'Qual país tem uma águia de duas cabeças na bandeira?', options: ['Sérvia', 'Albânia', 'Montenegro', 'Rússia'], correct: 1, explanation: 'A águia bicéfala negra é símbolo da Albânia.' },
+      { id: '41', category: 'Bandeiras', diff: 'medio', question: 'Qual país tem uma águia negra de duas cabeças sobre fundo vermelho na bandeira?', options: ['Albânia', 'Polônia', 'Hungria', 'Croácia'], correct: 0, explanation: 'A bandeira da Albânia traz uma águia negra bicéfala sobre fundo vermelho.' },
       { id: '42', category: 'Bandeiras', diff: 'dificil', question: 'Qual bandeira nacional tem o maior número de cores?', options: ['África do Sul', 'Belize', 'Turcomenistão', 'Dominica'], correct: 1, explanation: 'A bandeira de Belize tem 12 cores.' },
       { id: '43', category: 'Bandeiras', diff: 'dificil', question: 'Qual país adicionou faixas vermelhas à bandeira em 2017?', options: ['Mauritânia', 'Malaui', 'Zâmbia', 'Gâmbia'], correct: 0, explanation: 'A Mauritânia adicionou faixas vermelhas em 2017.' },
       { id: '44', category: 'Bandeiras', diff: 'dificil', question: 'A bandeira de qual país traz um livro, uma enxada e um fuzil?', options: ['Angola', 'Moçambique', 'Zimbábue', 'Namíbia'], correct: 1, explanation: 'É a bandeira de Moçambique.' },
-      { id: '45', category: 'Bandeiras', diff: 'dificil', question: 'Qual bandeira tem um tridente amarelo sobre fundo azul?', options: ['Barbados', 'Ucrânia', 'Palau', 'Cazaquistão'], correct: 1, explanation: 'O tridente (tryzub) é o brasão da Ucrânia.' }
+      { id: '45', category: 'Bandeiras', diff: 'dificil', question: 'Qual bandeira nacional traz um tridente preto quebrado sobre faixas azuis e douradas?', options: ['Barbados', 'Ucrânia', 'Fiji', 'Tonga'], correct: 0, explanation: 'O tridente quebrado de Barbados simboliza o fim do domínio colonial.' }
     ];
 
     const state = {
       approved: [...SEED_QUESTIONS],
-      pending: [
-        { id: 'p1', category: 'Geografia', difficulty: 'Média', question: 'Qual é a capital da Austrália?', options: ['Sydney', 'Melbourne', 'Camberra', 'Perth'], correct: 2, explanation: 'Camberra fica entre Sydney e Melbourne.' }
-      ],
+      pending: [],
       ranking: [],
       currentUser: null,
       highScore: 0,
       muted: false
     };
+    function normalizeQuestion(row) {
+      let options = row.options;
+      if (typeof options === 'string') { try { options = JSON.parse(options); } catch (_) { options = null; } }
+      if (!Array.isArray(options) || options.length !== 4) return null;
+      const correct = Number(row.correct);
+      if (!Number.isInteger(correct) || correct < 0 || correct > 3) return null;
+      const mapaDiff = { 'Fácil': 'facil', 'Facil': 'facil', 'Média': 'medio', 'Media': 'medio', 'Difícil': 'dificil', 'Dificil': 'dificil' };
+      return {
+        id: 'db-' + row.id,
+        dbId: row.id,
+        category: row.category,
+        difficulty: row.difficulty,
+        diff: row.diff || mapaDiff[row.difficulty] || 'medio',
+        question: String(row.question || ''),
+        options: options.map(String),
+        correct,
+        explanation: row.explanation || 'Curiosidade do Canal Mundano.'
+      };
+    }
+
+    async function carregarPerguntasAprovadas() {
+      if (!sb) return;
+      try {
+        const { data, error } = await sb.from('questions').select('*').eq('status', 'approved');
+        if (error) { console.error('Erro ao carregar perguntas:', error.message); return; }
+        const extras = (data || []).map(normalizeQuestion).filter(Boolean);
+        state.approved = [...SEED_QUESTIONS, ...extras];
+      } catch (err) { console.error('Falha de rede (perguntas):', err); }
+    }
+
+    async function carregarRanking() {
+      if (!sb) return;
+      try {
+        let { data, error } = await sb.from('ranking_entries')
+          .select('player_name, prize, time_seconds, helps_used')
+          .order('prize', { ascending: false })
+          .order('time_seconds', { ascending: true })
+          .order('helps_used', { ascending: true })
+          .limit(50);
+        if (error) {
+          console.warn('Colunas player_name/helps_used ausentes? Rode o SQL de migração.', error.message);
+          ({ data, error } = await sb.from('ranking_entries')
+            .select('prize, time_seconds')
+            .order('prize', { ascending: false })
+            .order('time_seconds', { ascending: true })
+            .limit(50));
+        }
+        if (error || !data) return;
+        state.ranking = data.map(row => ({
+          name: row.player_name || 'Visitante',
+          prize: Number(row.prize || 0),
+          timeSeconds: Number(row.time_seconds || 0),
+          helpsUsed: Number(row.helps_used || 0)
+        }));
+      } catch (err) { console.error('Falha de rede (ranking):', err); }
+    }
+
+    async function carregarPendentes() {
+      if (!sb || !isAdmin()) { state.pending = []; updateBadges(); return; }
+      try {
+        const { data, error } = await sb.from('questions').select('*').eq('status', 'pending');
+        if (error) { console.error('Erro ao carregar pendentes:', error.message); return; }
+        state.pending = (data || []).map(normalizeQuestion).filter(Boolean);
+        updateBadges();
+      } catch (err) { console.error('Falha de rede (pendentes):', err); }
+    }
+
     async function carregarDadosDoSupabase() {
-  if (!sb) return;
-
-  const { data: qData, error: qErr } = await sb
-    .from('questions')
-    .select('*')
-    .eq('status', 'approved');
-
-  if (!qErr && qData && qData.length) {
-    const mapaDiff = { 'Fácil': 'facil', 'Média': 'medio', 'Difícil': 'dificil' };
-    const extras = qData.map(q => ({
-      ...q,
-      diff: q.diff || mapaDiff[q.difficulty] || 'medio'
-    }));
-    state.approved = [...SEED_QUESTIONS, ...extras];
-  }
-
-  const { data: rData, error: rErr } = await sb
-    .from('ranking_entries')
-    .select('email, prize, time_seconds')
-    .order('prize', { ascending: false })
-    .order('time_seconds', { ascending: true })
-    .limit(50);
-
-  if (!rErr && rData) {
-    state.ranking = rData.map(row => ({
-      email: row.email || 'Visitante',
-      prize: Number(row.prize || 0),
-      timeSeconds: Number(row.time_seconds || 0),
-      helpsUsed: 0
-    }));
-  }
-}
-
+      if (!sb) return;
+      await Promise.all([carregarPerguntasAprovadas(), carregarRanking(), carregarPendentes()]);
+    }
 
     let game = {
       level: 'mix',
@@ -644,11 +685,20 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
           active ? 'bg-yellow-400 text-slate-950 font-extrabold' : 'text-slate-300 hover:text-white'
         }`;
       });
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('bg-yellow-400/20', active);
+        btn.classList.toggle('text-yellow-300', active);
+        btn.classList.toggle('font-extrabold', active);
+      });
       if (tab === 'ranking') renderRanking();
-      if (tab === 'moderation') renderModeration();
+      if (tab === 'moderation') {
+        renderModeration();
+        carregarPendentes().then(renderModeration);
+      }
     }
 
-    function goHome() {
+        function goHome() {
       stopTimer();
       resetToStartScreen();
       switchTab('play');
@@ -656,38 +706,88 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
 
     function openDonateModal() { document.getElementById('donate-modal').classList.remove('hidden'); }
     function closeDonateModal() { document.getElementById('donate-modal').classList.add('hidden'); }
-    function openAuthModal() { document.getElementById('auth-modal').classList.remove('hidden'); }
     function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
     function closeAudienceModal() { document.getElementById('audience-modal').classList.add('hidden'); game.timerPaused = false; }
     function closeCardsModal() { document.getElementById('cards-modal').classList.add('hidden'); game.timerPaused = false; }
 
-    async function handleSimpleLogin(e) {
-  e.preventDefault();
-  const email = document.getElementById('auth-email').value.trim();
-  const password = document.getElementById('auth-password').value;
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) { toast('E-mail ou senha inválidos.'); return; }
-  applyAuthUser(data.user);
-  closeAuthModal();
-  toast(`Conectado como ${data.user.email}`);
-}
+    let authMode = 'login';
 
-async function logoutUser() {
-  await sb.auth.signOut();
-  applyAuthUser(null);
-}
+    function setAuthMode(mode) {
+      authMode = mode === 'register' ? 'register' : 'login';
+      const reg = authMode === 'register';
+      const on = 'px-3 py-2 rounded-lg text-sm font-extrabold bg-yellow-400 text-slate-950';
+      const off = 'px-3 py-2 rounded-lg text-sm font-bold text-slate-300 hover:text-white';
+      document.getElementById('auth-tab-login').className = reg ? off : on;
+      document.getElementById('auth-tab-register').className = reg ? on : off;
+      document.getElementById('auth-submit').textContent = reg ? 'Criar conta' : 'Entrar';
+      document.getElementById('auth-password').autocomplete = reg ? 'new-password' : 'current-password';
+      document.getElementById('auth-hint').classList.toggle('hidden', !reg);
+    }
 
-function applyAuthUser(user) {
-  state.currentUser = user ? { email: user.email } : null;
-  document.getElementById('auth-header-logged-out').classList.toggle('hidden', Boolean(user));
-  const li = document.getElementById('auth-header-logged-in');
-  li.classList.toggle('hidden', !user);
-  li.classList.toggle('flex', Boolean(user));
-  if (user) document.getElementById('header-user-email').textContent = user.email;
-  if (!document.getElementById('tab-moderation').classList.contains('hidden')) renderModeration();
-}
+    function openAuthModal(mode) {
+      setAuthMode(mode);
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
 
-    function selectLevel(lvl) {
+    function authErrorMessage(err) {
+      const m = String(err?.message || '').toLowerCase();
+      if (m.includes('invalid login')) return 'E-mail ou senha inválidos.';
+      if (m.includes('not confirmed')) return 'Confirme seu e-mail antes de entrar.';
+      if (m.includes('already registered')) return 'Este e-mail já está cadastrado.';
+      if (m.includes('password')) return 'Senha inválida (mínimo de 6 caracteres).';
+      return 'Não foi possível concluir. Tente novamente.';
+    }
+
+    async function handleAuth(e) {
+      e.preventDefault();
+      if (!sb) { toast('Login indisponível no momento. Recarregue a página.'); return; }
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const btn = document.getElementById('auth-submit');
+      btn.disabled = true;
+      try {
+        if (authMode === 'register') {
+          const { data, error } = await sb.auth.signUp({ email, password });
+          if (error) { toast(authErrorMessage(error)); return; }
+          closeAuthModal();
+          toast(data.session ? 'Conta criada! Você já está conectado.' : 'Cadastro feito! Confirme seu e-mail para entrar.');
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) { toast(authErrorMessage(error)); return; }
+          closeAuthModal();
+          toast(`Conectado como ${data.user.email}`);
+        }
+        document.getElementById('auth-password').value = '';
+      } catch (err) {
+        console.error(err);
+        toast('Erro de conexão. Tente novamente.');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function logoutUser() {
+      try { if (sb) await sb.auth.signOut(); } catch (err) { console.error(err); }
+      await applyAuthUser(null);
+    }
+
+    async function applyAuthUser(user) {
+      state.currentUser = user ? { email: user.email, confirmed: Boolean(user.email_confirmed_at) } : null;
+      document.getElementById('auth-header-logged-out').classList.toggle('hidden', Boolean(user));
+      const li = document.getElementById('auth-header-logged-in');
+      li.classList.toggle('hidden', !user);
+      li.classList.toggle('flex', Boolean(user));
+      if (user) document.getElementById('header-user-email').textContent = user.email;
+      await carregarPendentes();
+      if (!document.getElementById('tab-moderation').classList.contains('hidden')) renderModeration();
+    }
+
+    function playerName() {
+      const base = String(state.currentUser?.email || '').split('@')[0].slice(0, 20);
+      return base || 'Visitante';
+    }
+
+        function selectLevel(lvl) {
       game.level = lvl;
       document.querySelectorAll('.level-btn').forEach(b => {
         const active = b.dataset.level === lvl;
@@ -706,34 +806,38 @@ function applyAuthUser(user) {
     function buildDeck() {
       const byTopic = game.topic === 'Todos' ? state.approved : state.approved.filter(q => q.category === game.topic);
       const topicPool = byTopic.length ? byTopic : state.approved;
-      let deck = [], reserve = [];
+      let deck = [];
       if (game.level === 'mix') {
         // Progressão clássica: 5 fáceis, 5 médias, 5 difíceis (embaralhadas dentro de cada faixa).
         const used = new Set();
         for (const diff of ['facil', 'medio', 'dificil']) {
-          const faixa = shuffle(topicPool.filter(q => q.diff === diff && !used.has(q.id)));
-          const picked = faixa.slice(0, 5);
+          const picked = shuffle(topicPool.filter(q => q.diff === diff)).slice(0, 5);
           picked.forEach(q => used.add(q.id));
           deck.push(...picked);
-          reserve.push(...faixa.slice(5));
         }
         if (deck.length < 15) {
-          const extra = shuffle(state.approved.filter(q => !used.has(q.id)));
-          deck.push(...extra.slice(0, 15 - deck.length));
-          reserve.push(...extra.slice(15 - deck.length));
+          const filler = [
+            ...shuffle(topicPool.filter(q => !used.has(q.id))),
+            ...shuffle(state.approved.filter(q => !used.has(q.id) && !topicPool.includes(q)))
+          ];
+          deck.push(...filler.slice(0, 15 - deck.length));
         }
       } else {
         const preferred = shuffle(topicPool.filter(q => q.diff === game.level));
         const restTopic = shuffle(topicPool.filter(q => q.diff !== game.level));
         const restAll = shuffle(state.approved.filter(q => !topicPool.includes(q)));
-        const ordered = [...preferred, ...restTopic, ...restAll];
-        deck = ordered.slice(0, 15);
-        reserve = ordered.slice(15);
+        deck = [...preferred, ...restTopic, ...restAll].slice(0, 15);
       }
-      return { deck, reserve: shuffle(reserve) };
+      // Reserva (usada no "Pular"): sobras do tema primeiro, depois o resto.
+      const inDeck = new Set(deck.map(q => q.id));
+      const reserve = [
+        ...shuffle(topicPool.filter(q => !inDeck.has(q.id))),
+        ...shuffle(state.approved.filter(q => !inDeck.has(q.id) && !topicPool.includes(q)))
+      ];
+      return { deck, reserve };
     }
 
-    function startGame() {
+        function startGame() {
       const built = buildDeck();
       game.deck = built.deck;
       game.reserve = built.reserve;
@@ -853,11 +957,12 @@ function applyAuthUser(user) {
     function stopGame() {
       if (game.answered || game.ended) { toast('Você já respondeu: use o botão do resultado.'); return; }
       stopTimer();
+      game.totalTime += Math.max(0, QUESTION_TIME_LIMIT - game.timer);
       const prize = game.index === 0 ? 0 : PRIZE_LADDER[game.index - 1].value;
       endGame('stop', prize);
     }
 
-    function endGame(reason, prize) {
+        function endGame(reason, prize) {
       if (game.ended) return;
       game.ended = true;
       game.timerPaused = false;
@@ -865,20 +970,17 @@ function applyAuthUser(user) {
       stopTimer();
       const helpsUsed = (3 - game.skipsLeft) + (game.atlasUsed ? 1 : 0) + (game.audienceUsed ? 1 : 0) + (game.cardsUsed ? 1 : 0);
       if (prize > 0) {
-        state.ranking.push({
-          email: state.currentUser?.email || 'Visitante',
-          prize,
-          timeSeconds: game.totalTime || 30,
-          helpsUsed
-        });
+        const name = playerName();
+        const timeSeconds = game.totalTime || 30;
+        state.ranking.push({ name, prize, timeSeconds, helpsUsed });
         if (sb) {
-  sb.from('ranking_entries').insert({
-    email: state.currentUser?.email || 'Visitante',
-    prize,
-    time_seconds: game.totalTime || 30
-  }).then(() => carregarDadosDoSupabase());
-}
-
+          sb.from('ranking_entries')
+            .insert({ player_name: name, prize, time_seconds: timeSeconds, helps_used: helpsUsed })
+            .then(({ error }) => {
+              if (error) { console.error('Erro ao salvar no ranking:', error.message); return; }
+              carregarRanking();
+            });
+        }
       }
       if (prize > state.highScore) state.highScore = prize;
       document.getElementById('header-highscore').textContent = formatMunds(state.highScore);
@@ -895,7 +997,9 @@ function applyAuthUser(user) {
     function useSkip() {
       if (game.skipsLeft <= 0 || game.answered) return;
       const seen = new Set(game.deck.map(q => q.id));
-      const nextIdx = (game.reserve || []).findIndex(q => !seen.has(q.id));
+      const current = game.deck[game.index];
+      let nextIdx = game.reserve.findIndex(q => !seen.has(q.id) && q.diff === current.diff);
+      if (nextIdx === -1) nextIdx = game.reserve.findIndex(q => !seen.has(q.id));
       if (nextIdx === -1) { toast('Sem perguntas novas para pular nesta partida.'); return; }
       game.skipsLeft--;
       game.totalTime += Math.max(0, QUESTION_TIME_LIMIT - game.timer);
@@ -904,7 +1008,7 @@ function applyAuthUser(user) {
       toast('Pergunta pulada!');
     }
 
-    function useAtlas() {
+        function useAtlas() {
       if (game.atlasUsed || game.answered) return;
       game.atlasUsed = true;
       const q = game.deck[game.index];
@@ -981,7 +1085,7 @@ function applyAuthUser(user) {
       tbody.innerHTML = sorted.map((r, i) => `
         <tr>
           <td class="px-3 py-3 text-center font-black">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}º`}</td>
-          <td class="px-3 py-3 font-bold text-white">${escapeHtml(String(r.email || 'Visitante').split('@')[0])}</td>
+          <td class="px-3 py-3 font-bold text-white">${escapeHtml(r.name || 'Visitante')}</td>
           <td class="px-3 py-3 text-center text-sky-300">${formatTime(r.timeSeconds)}</td>
           <td class="px-3 py-3 text-center text-emerald-300">${r.helpsUsed}</td>
           <td class="px-3 py-3 text-right font-black text-yellow-300">${formatMunds(r.prize)}</td>
@@ -989,8 +1093,12 @@ function applyAuthUser(user) {
       `).join('');
     }
 
-        function handleQuestionSubmit(e) {
+        let lastSubmitAt = 0;
+
+    async function handleQuestionSubmit(e) {
       e.preventDefault();
+      const form = e.target;
+      if (Date.now() - lastSubmitAt < 30000) { toast('Aguarde alguns segundos antes de enviar outra pergunta.'); return; }
       const payload = {
         category: document.getElementById('sub-category').value,
         difficulty: document.getElementById('sub-difficulty').value,
@@ -999,94 +1107,103 @@ function applyAuthUser(user) {
         correct: Number(document.getElementById('sub-correct').value),
         explanation: document.getElementById('sub-explanation').value.trim() || 'Curiosidade do Canal Mundano.'
       };
-
-      state.pending.unshift({
-        id: 'p-' + Date.now(),
-        ...payload,
-        diff: { 'Fácil': 'facil', 'Média': 'medio', 'Difícil': 'dificil' }[payload.difficulty] || 'medio'
-      });
-
-      if (sb) {
-        sb.from('questions').insert({
-          ...payload,
-          author_email: state.currentUser?.email || null,
-          status: 'pending'
-        }).then(({ error }) => {
-          if (error) console.error('Erro ao enviar pergunta:', error.message);
-        });
+      if (payload.question.length > 300 || payload.explanation.length > 300 || payload.options.some(o => o.length > 100)) {
+        toast('Texto muito longo. Resuma a pergunta e as alternativas.'); return;
       }
-
-      updateBadges();
-      e.target.reset();
+      if (new Set(payload.options.map(o => o.toLowerCase())).size < 4) {
+        toast('As quatro alternativas precisam ser diferentes.'); return;
+      }
+      if (!sb) { toast('Envio indisponível no momento. Recarregue a página.'); return; }
+      const { error } = await sb.from('questions').insert({
+        ...payload,
+        author_email: state.currentUser?.email || null,
+        status: 'pending'
+      });
+      if (error) {
+        console.error('Erro ao enviar pergunta:', error.message);
+        toast('Não foi possível enviar a pergunta. Tente novamente.');
+        return;
+      }
+      lastSubmitAt = Date.now();
+      form.reset();
       toast('Pergunta enviada para moderação!');
+      if (isAdmin()) { await carregarPendentes(); }
     }
-function isAdmin() {
-  const email = state.currentUser?.email?.toLowerCase();
-  return Boolean(email && ADMIN_EMAILS.map(e => e.toLowerCase()).includes(email));
-}
 
-function renderModeration() {
-  const box = document.getElementById('moderation-pending-list');
-  if (!isAdmin()) {
-    box.innerHTML = '<div class="rounded-2xl border border-yellow-400/40 bg-mundao-surface p-6 text-center text-sm font-bold text-white">Acesso restrito a moderadores. Faça login com a conta de admin.</div>';
-    return;
-  }
-  if (!state.pending.length) {
-    box.innerHTML = '<div class="rounded-2xl border border-mundao-border bg-mundao-surface p-5 text-sm text-slate-400">Nenhuma pergunta pendente.</div>';
-    return;
-  }
-  box.innerHTML = state.pending.map(q => `
-    <div class="rounded-2xl border border-mundao-border bg-mundao-surface p-4">
-      <div class="text-xs text-yellow-300 font-bold mb-1">${escapeHtml(q.category)} • ${escapeHtml(q.difficulty || q.diff || '')}</div>
-      <div class="font-bold text-white mb-2">${escapeHtml(q.question)}</div>
-      <ul class="text-xs text-slate-300 mb-3 space-y-0.5">${(q.options || []).map((opt, i) => `<li class="${i === q.correct ? 'text-emerald-300 font-bold' : ''}">${LETTERS[i]}) ${escapeHtml(opt)}${i === q.correct ? ' ✓' : ''}</li>`).join('')}</ul>
-      <div class="flex gap-2">
-        <button type="button" onclick="approveQ('${q.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">✅ Aprovar</button>
-        <button type="button" onclick="rejectQ('${q.id}')" class="px-3.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-200 font-bold text-xs">❌ Reprovar</button>
-      </div>
-    </div>
-  `).join('');
-}
+    function isAdmin() {
+      const u = state.currentUser;
+      const email = u?.email?.toLowerCase();
+      return Boolean(email && u.confirmed && ADMIN_EMAILS.map(e => e.toLowerCase()).includes(email));
+    }
+
+    function renderModeration() {
+      const box = document.getElementById('moderation-pending-list');
+      if (!isAdmin()) {
+        box.innerHTML = '<div class="rounded-2xl border border-yellow-400/40 bg-mundao-surface p-6 text-center text-sm font-bold text-white">Acesso restrito a moderadores. Faça login com a conta de admin.</div>';
+        return;
+      }
+      if (!state.pending.length) {
+        box.innerHTML = '<div class="rounded-2xl border border-mundao-border bg-mundao-surface p-5 text-sm text-slate-400">Nenhuma pergunta pendente.</div>';
+        return;
+      }
       box.innerHTML = state.pending.map(q => `
         <div class="rounded-2xl border border-mundao-border bg-mundao-surface p-4">
           <div class="text-xs text-yellow-300 font-bold mb-1">${escapeHtml(q.category)} • ${escapeHtml(q.difficulty || q.diff || '')}</div>
           <div class="font-bold text-white mb-2">${escapeHtml(q.question)}</div>
-          <ul class="text-xs text-slate-300 mb-3 space-y-0.5">${(q.options || []).map((opt, i) => `<li class="${i === q.correct ? 'text-emerald-300 font-bold' : ''}">${LETTERS[i]}) ${escapeHtml(opt)}${i === q.correct ? ' ✓' : ''}</li>`).join('')}</ul>
+          <ul class="text-xs text-slate-300 mb-3 space-y-0.5">${q.options.map((opt, i) => `<li class="${i === q.correct ? 'text-emerald-300 font-bold' : ''}">${LETTERS[i]}) ${escapeHtml(opt)}${i === q.correct ? ' ✓' : ''}</li>`).join('')}</ul>
+          <div class="text-[11px] text-slate-400 mb-3">${escapeHtml(q.explanation)}</div>
           <div class="flex gap-2">
-            <button type="button" onclick="approveQ('${q.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">✅ Aprovar</button>
-            <button type="button" onclick="rejectQ('${q.id}')" class="px-3.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-200 font-bold text-xs">❌ Reprovar</button>
+            <button type="button" data-mod="approved" data-id="${escapeHtml(String(q.dbId))}" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">✅ Aprovar</button>
+            <button type="button" data-mod="rejected" data-id="${escapeHtml(String(q.dbId))}" class="px-3.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-200 font-bold text-xs">❌ Reprovar</button>
           </div>
         </div>
       `).join('');
     }
 
-    function approveQ(id) {
-      const idx = state.pending.findIndex(q => q.id === id);
-      if (idx === -1) return;
-      state.approved.push(state.pending.splice(idx, 1)[0]);
-      updateBadges();
+    async function moderateQuestion(id, status) {
+      if (!sb || !isAdmin()) { toast('Apenas o administrador pode moderar.'); return; }
+      const { error } = await sb.from('questions').update({ status }).eq('id', id);
+      if (error) {
+        console.error('Erro ao moderar:', error.message);
+        toast('Não foi possível atualizar a pergunta (confira as permissões no Supabase).');
+        return;
+      }
+      await Promise.all([carregarPendentes(), carregarPerguntasAprovadas()]);
       renderModeration();
-      toast('Pergunta aprovada!');
-    }
-
-    function rejectQ(id) {
-      state.pending = state.pending.filter(q => q.id !== id);
-      updateBadges();
-      renderModeration();
-      toast('Pergunta reprovada.');
+      toast(status === 'approved' ? 'Pergunta aprovada!' : 'Pergunta reprovada.');
     }
 
     function updateBadges() {
-      document.getElementById('badge-pending-desktop').textContent = state.pending.length;
-      document.getElementById('badge-pending-mobile').textContent = state.pending.length;
+      const n = state.pending.length;
+      document.getElementById('badge-pending-desktop').textContent = n;
+      document.getElementById('badge-pending-mobile').textContent = n;
     }
 
-document.addEventListener('DOMContentLoaded', async () => {
-  const { data } = await sb.auth.getSession();
-  applyAuthUser(data.session?.user || null);
-  updateBadges();
-  switchTab('play');
-});
+    document.getElementById('moderation-pending-list').addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button[data-mod]');
+      if (btn) moderateQuestion(btn.dataset.id, btn.dataset.mod);
+    });
+
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') { closeDonateModal(); closeAuthModal(); }
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      updateBadges();
+      switchTab('play');
+      if (!sb) { console.warn('Supabase indisponível: o jogo roda só com as perguntas locais.'); return; }
+      try {
+        await carregarPerguntasAprovadas();
+        await carregarRanking();
+        sb.auth.onAuthStateChange((_event, session) => {
+          setTimeout(() => applyAuthUser(session?.user || null), 0);
+        });
+        const { data } = await sb.auth.getSession();
+        await applyAuthUser(data?.session?.user || null);
+      } catch (err) {
+        console.error('Erro na inicialização:', err);
+      }
+    });
   </script>
 </body>
 </html>
