@@ -984,22 +984,38 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       `).join('');
     }
 
-    function handleQuestionSubmit(e) {
+        function handleQuestionSubmit(e) {
       e.preventDefault();
-      state.pending.unshift({
-        id: 'p-' + Date.now(),
+      const payload = {
         category: document.getElementById('sub-category').value,
         difficulty: document.getElementById('sub-difficulty').value,
-        diff: { 'Fácil': 'facil', 'Média': 'medio', 'Difícil': 'dificil' }[document.getElementById('sub-difficulty').value] || 'medio',
         question: document.getElementById('sub-question').value.trim(),
         options: [0, 1, 2, 3].map(i => document.getElementById(`sub-opt-${i}`).value.trim()),
         correct: Number(document.getElementById('sub-correct').value),
         explanation: document.getElementById('sub-explanation').value.trim() || 'Curiosidade do Canal Mundano.'
+      };
+
+      state.pending.unshift({
+        id: 'p-' + Date.now(),
+        ...payload,
+        diff: { 'Fácil': 'facil', 'Média': 'medio', 'Difícil': 'dificil' }[payload.difficulty] || 'medio'
       });
+
+      if (sb) {
+        sb.from('questions').insert({
+          ...payload,
+          author_email: state.currentUser?.email || null,
+          status: 'pending'
+        }).then(({ error }) => {
+          if (error) console.error('Erro ao enviar pergunta:', error.message);
+        });
+      }
+
       updateBadges();
       e.target.reset();
       toast('Pergunta enviada para moderação!');
     }
+
 
     function renderModeration() {
       const box = document.getElementById('moderation-pending-list');
