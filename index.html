@@ -866,6 +866,14 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
           timeSeconds: game.totalTime || 30,
           helpsUsed
         });
+        if (sb) {
+  sb.from('ranking_entries').insert({
+    email: state.currentUser?.email || 'Visitante',
+    prize,
+    time_seconds: game.totalTime || 30
+  }).then(() => carregarDadosDoSupabase());
+}
+
       }
       if (prize > state.highScore) state.highScore = prize;
       document.getElementById('header-highscore').textContent = formatMunds(state.highScore);
