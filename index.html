@@ -513,6 +513,40 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       highScore: 0,
       muted: false
     };
+    async function carregarDadosDoSupabase() {
+  if (!sb) return;
+
+  const { data: qData, error: qErr } = await sb
+    .from('questions')
+    .select('*')
+    .eq('status', 'approved');
+
+  if (!qErr && qData && qData.length) {
+    const mapaDiff = { 'Fácil': 'facil', 'Média': 'medio', 'Difícil': 'dificil' };
+    const extras = qData.map(q => ({
+      ...q,
+      diff: q.diff || mapaDiff[q.difficulty] || 'medio'
+    }));
+    state.approved = [...SEED_QUESTIONS, ...extras];
+  }
+
+  const { data: rData, error: rErr } = await sb
+    .from('ranking_entries')
+    .select('email, prize, time_seconds')
+    .order('prize', { ascending: false })
+    .order('time_seconds', { ascending: true })
+    .limit(50);
+
+  if (!rErr && rData) {
+    state.ranking = rData.map(row => ({
+      email: row.email || 'Visitante',
+      prize: Number(row.prize || 0),
+      timeSeconds: Number(row.time_seconds || 0),
+      helpsUsed: 0
+    }));
+  }
+}
+
 
     let game = {
       level: 'mix',
