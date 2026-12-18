@@ -1041,10 +1041,11 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       document.getElementById('badge-pending-mobile').textContent = state.pending.length;
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      updateBadges();
-      switchTab('play');
-    });
+ document.addEventListener('DOMContentLoaded', async () => {
+  await carregarDadosDoSupabase();
+  updateBadges();
+  switchTab('play');
+});
   </script>
 </body>
 </html>
