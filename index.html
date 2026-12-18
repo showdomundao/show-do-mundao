@@ -1062,8 +1062,9 @@ function applyAuthUser(user) {
       document.getElementById('badge-pending-mobile').textContent = state.pending.length;
     }
 
- document.addEventListener('DOMContentLoaded', async () => {
-  await carregarDadosDoSupabase();
+document.addEventListener('DOMContentLoaded', async () => {
+  const { data } = await sb.auth.getSession();
+  applyAuthUser(data.session?.user || null);
   updateBadges();
   switchTab('play');
 });
