@@ -1020,14 +1020,33 @@ function applyAuthUser(user) {
       e.target.reset();
       toast('Pergunta enviada para moderação!');
     }
+function isAdmin() {
+  const email = state.currentUser?.email?.toLowerCase();
+  return Boolean(email && ADMIN_EMAILS.map(e => e.toLowerCase()).includes(email));
+}
 
-
-    function renderModeration() {
-      const box = document.getElementById('moderation-pending-list');
-      if (!state.pending.length) {
-        box.innerHTML = '<div class="rounded-2xl border border-mundao-border bg-mundao-surface p-5 text-sm text-slate-400">Nenhuma pergunta pendente.</div>';
-        return;
-      }
+function renderModeration() {
+  const box = document.getElementById('moderation-pending-list');
+  if (!isAdmin()) {
+    box.innerHTML = '<div class="rounded-2xl border border-yellow-400/40 bg-mundao-surface p-6 text-center text-sm font-bold text-white">Acesso restrito a moderadores. Faça login com a conta de admin.</div>';
+    return;
+  }
+  if (!state.pending.length) {
+    box.innerHTML = '<div class="rounded-2xl border border-mundao-border bg-mundao-surface p-5 text-sm text-slate-400">Nenhuma pergunta pendente.</div>';
+    return;
+  }
+  box.innerHTML = state.pending.map(q => `
+    <div class="rounded-2xl border border-mundao-border bg-mundao-surface p-4">
+      <div class="text-xs text-yellow-300 font-bold mb-1">${escapeHtml(q.category)} • ${escapeHtml(q.difficulty || q.diff || '')}</div>
+      <div class="font-bold text-white mb-2">${escapeHtml(q.question)}</div>
+      <ul class="text-xs text-slate-300 mb-3 space-y-0.5">${(q.options || []).map((opt, i) => `<li class="${i === q.correct ? 'text-emerald-300 font-bold' : ''}">${LETTERS[i]}) ${escapeHtml(opt)}${i === q.correct ? ' ✓' : ''}</li>`).join('')}</ul>
+      <div class="flex gap-2">
+        <button type="button" onclick="approveQ('${q.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">✅ Aprovar</button>
+        <button type="button" onclick="rejectQ('${q.id}')" class="px-3.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-200 font-bold text-xs">❌ Reprovar</button>
+      </div>
+    </div>
+  `).join('');
+}
       box.innerHTML = state.pending.map(q => `
         <div class="rounded-2xl border border-mundao-border bg-mundao-surface p-4">
           <div class="text-xs text-yellow-300 font-bold mb-1">${escapeHtml(q.category)} • ${escapeHtml(q.difficulty || q.diff || '')}</div>
