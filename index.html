@@ -532,36 +532,70 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       currentUser: null,
       isAdmin: false,
       adminNeedsMfa: false,
+      allQuestions: [],
+      modError: '',
+      modInvalid: 0,
       highScore: 0,
       muted: false
     };
+    const DIFF_LABEL = { facil: 'Fácil', medio: 'Média', dificil: 'Difícil' };
+    const DIFF_FROM_LABEL = {
+      'fácil': 'facil', 'facil': 'facil',
+      'média': 'medio', 'media': 'medio', 'médio': 'medio', 'medio': 'medio',
+      'difícil': 'dificil', 'dificil': 'dificil'
+    };
+
+    function canonicalStatus(s) {
+      const v = String(s ?? '').trim().toLowerCase();
+      if (['approved', 'aprovada', 'aprovado'].includes(v)) return 'approved';
+      if (['rejected', 'reprovada', 'reprovado'].includes(v)) return 'rejected';
+      return 'pending';
+    }
+
     function normalizeQuestion(row) {
       let options = row.options;
       if (typeof options === 'string') { try { options = JSON.parse(options); } catch (_) { options = null; } }
       if (!Array.isArray(options) || options.length !== 4) return null;
       const correct = Number(row.correct);
       if (!Number.isInteger(correct) || correct < 0 || correct > 3) return null;
-      const mapaDiff = { 'Fácil': 'facil', 'Facil': 'facil', 'Média': 'medio', 'Media': 'medio', 'Difícil': 'dificil', 'Dificil': 'dificil' };
+      const diff = DIFF_FROM_LABEL[String(row.difficulty || '').trim().toLowerCase()]
+        || DIFF_FROM_LABEL[String(row.diff || '').trim().toLowerCase()]
+        || 'medio';
       return {
         id: 'db-' + row.id,
         dbId: row.id,
         category: row.category,
-        difficulty: row.difficulty,
-        diff: row.diff || mapaDiff[row.difficulty] || 'medio',
+        difficulty: DIFF_LABEL[diff],
+        diff,
         question: String(row.question || ''),
         options: options.map(String),
         correct,
-        explanation: row.explanation || 'Curiosidade do Canal Mundano.'
+        explanation: row.explanation || 'Curiosidade do Canal Mundano.',
+        status: ('status' in row) ? canonicalStatus(row.status) : 'approved',
+        seed: row.seed === true,
+        authorEmail: row.author_email || '',
+        createdAt: row.created_at || ''
       };
     }
 
     async function carregarPerguntasAprovadas() {
       if (!sb) return;
       try {
-        const { data, error } = await sb.from('questions').select('*').eq('status', 'approved');
-        if (error) { console.error('Erro ao carregar perguntas:', error.message); return; }
-        const extras = (data || []).map(normalizeQuestion).filter(Boolean);
-        state.approved = [...SEED_QUESTIONS, ...extras];
+        // Só colunas públicas (nunca o e-mail de quem enviou)
+        let res = await sb.from('questions')
+          .select('id,category,difficulty,question,options,correct,explanation,seed')
+          .eq('status', 'approved');
+        if (res.error) {
+          res = await sb.from('questions')
+            .select('id,category,difficulty,question,options,correct,explanation')
+            .eq('status', 'approved');
+        }
+        if (res.error) { console.error('Erro ao carregar perguntas:', res.error.message); return; }
+        const rows = res.data || [];
+        const fromDb = rows.map(normalizeQuestion).filter(Boolean);
+        // Depois que o moderador importa as perguntas iniciais, o banco passa a ser a fonte única
+        const dbHasSeeds = rows.some(r => r.seed === true);
+        state.approved = dbHasSeeds ? fromDb : [...SEED_QUESTIONS, ...fromDb];
       } catch (err) { console.error('Falha de rede (perguntas):', err); }
     }
 
@@ -593,13 +627,31 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
     }
 
     async function carregarPendentes() {
-      if (!sb || !isAdmin()) { state.pending = []; updateBadges(); return; }
-      try {
-        const { data, error } = await sb.from('questions').select('*').eq('status', 'pending');
-        if (error) { console.error('Erro ao carregar pendentes:', error.message); return; }
-        state.pending = (data || []).map(normalizeQuestion).filter(Boolean);
+      if (!sb || !isAdmin()) {
+        state.pending = []; state.allQuestions = []; state.modError = ''; state.modInvalid = 0;
         updateBadges();
-      } catch (err) { console.error('Falha de rede (pendentes):', err); }
+        return;
+      }
+      try {
+        const { data, error } = await sb.from('questions').select('*');
+        if (error) {
+          console.error('Erro ao carregar perguntas (admin):', error.message);
+          state.modError = error.message;
+          return;
+        }
+        state.modError = '';
+        const rows = data || [];
+        const list = rows.map(normalizeQuestion).filter(Boolean);
+        state.modInvalid = rows.length - list.length;
+        list.sort((a, b) =>
+          String(b.createdAt).localeCompare(String(a.createdAt)) || (Number(b.dbId) - Number(a.dbId)) || 0);
+        state.allQuestions = list;
+        state.pending = list.filter(q => q.status === 'pending');
+        updateBadges();
+      } catch (err) {
+        console.error('Falha de rede (admin):', err);
+        state.modError = 'Falha de rede. Tente novamente.';
+      }
     }
 
     async function carregarDadosDoSupabase() {
@@ -830,6 +882,12 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
           '🛡️ Moderar <span id="admin-fab-badge" class="ml-1 px-1.5 rounded-full bg-slate-950 text-yellow-300">0</span></button>');
       } else if (!state.isAdmin && fab) {
         fab.remove();
+      }
+      if (!state.isAdmin) {
+        const box = document.getElementById('moderation-pending-list');
+        if (box) box.innerHTML = '';
+        modBuilt = false;
+        document.getElementById('edit-modal')?.remove();
       }
       updateBadges();
     }
@@ -1271,38 +1329,300 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       if (isAdmin()) { await carregarPendentes(); }
     }
 
+    // ==================== PAINEL DO MODERADOR ====================
+    const modUI = { view: 'pending', status: 'all', cat: 'all', diff: 'all', q: '' };
+    let modBuilt = false;
+    let editingId = null;
+    const byId = (id) => document.getElementById(id);
+    const STATUS_LABEL = { approved: 'Aprovada', pending: 'Pendente', rejected: 'Reprovada' };
+    const STATUS_STYLE = {
+      approved: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40',
+      pending: 'bg-yellow-400/15 text-yellow-300 border-yellow-400/40',
+      rejected: 'bg-rose-500/15 text-rose-300 border-rose-400/40'
+    };
+    const SELECT_CLS = 'rounded-xl bg-mundao-bg border border-mundao-border px-3 py-2 text-xs sm:text-sm text-white';
+
+    function buildModerationShell(box) {
+      box.innerHTML = `
+        <div class="rounded-2xl border border-rose-400/40 bg-rose-500/10 p-4 text-xs sm:text-sm text-rose-100">
+          🔒 <strong>Moderação</strong> — <span id="mod-summary"></span>
+        </div>
+        <div id="mod-error" class="hidden rounded-2xl border border-rose-500/50 bg-rose-500/15 p-3 text-xs text-rose-100"></div>
+        <div class="flex gap-2">
+          <button type="button" id="mod-tab-pending" data-act="view" data-view="pending"></button>
+          <button type="button" id="mod-tab-all" data-act="view" data-view="all">Todas as perguntas</button>
+        </div>
+        <div id="mod-filters" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <select id="mod-f-status" onchange="onModFilter()" class="${SELECT_CLS}">
+            <option value="all">Todos os status</option>
+            <option value="approved">Aprovadas</option>
+            <option value="pending">Pendentes</option>
+            <option value="rejected">Reprovadas</option>
+          </select>
+          <select id="mod-f-cat" onchange="onModFilter()" class="${SELECT_CLS}">
+            <option value="all">Todas as categorias</option>
+            <option value="Geografia">Geografia</option>
+            <option value="Línguas">Línguas</option>
+            <option value="Bandeiras">Bandeiras</option>
+          </select>
+          <select id="mod-f-diff" onchange="onModFilter()" class="${SELECT_CLS}">
+            <option value="all">Todas as dificuldades</option>
+            <option value="facil">Fácil</option>
+            <option value="medio">Média</option>
+            <option value="dificil">Difícil</option>
+          </select>
+          <input id="mod-f-q" oninput="onModFilter()" placeholder="Buscar no texto..." class="${SELECT_CLS}" />
+        </div>
+        <div id="mod-import" class="hidden"></div>
+        <div id="mod-list" class="space-y-3"></div>`;
+      modBuilt = true;
+    }
+
+    function onModFilter() {
+      modUI.status = byId('mod-f-status').value;
+      modUI.cat = byId('mod-f-cat').value;
+      modUI.diff = byId('mod-f-diff').value;
+      modUI.q = byId('mod-f-q').value.trim().toLowerCase();
+      renderModerationList();
+    }
+
     function renderModeration() {
-      const box = document.getElementById('moderation-pending-list');
-      if (!isAdmin()) { box.innerHTML = ''; return; }
-      box.innerHTML = '<div class="rounded-2xl border border-rose-400/40 bg-rose-500/10 p-4 text-xs sm:text-sm text-rose-100">🔒 <strong>Moderação:</strong> aprove ou reprove perguntas enviadas pela audiência.</div>';
-      if (!state.pending.length) {
-        box.innerHTML += '<div class="rounded-2xl border border-mundao-border bg-mundao-surface p-5 text-sm text-slate-400">Nenhuma pergunta pendente.</div>';
+      const box = byId('moderation-pending-list');
+      if (!isAdmin()) { box.innerHTML = ''; modBuilt = false; return; }
+      if (!modBuilt) buildModerationShell(box);
+      renderModerationSummary();
+      renderImportBox();
+      renderModerationList();
+    }
+
+    function renderModerationSummary() {
+      const c = { approved: 0, pending: 0, rejected: 0 };
+      state.allQuestions.forEach(q => { c[q.status]++; });
+      byId('mod-summary').textContent =
+        `${c.pending} pendente(s) · ${c.approved} aprovada(s) · ${c.rejected} reprovada(s)` +
+        (state.modInvalid ? ` · ${state.modInvalid} com formato inválido` : '');
+      const err = byId('mod-error');
+      err.classList.toggle('hidden', !state.modError);
+      err.textContent = state.modError ? `Erro ao carregar do banco: ${state.modError}` : '';
+      const on = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-yellow-400 text-slate-950';
+      const off = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-mundao-card border border-mundao-border text-slate-200';
+      byId('mod-tab-pending').textContent = `Pendentes (${c.pending})`;
+      byId('mod-tab-pending').className = modUI.view === 'pending' ? on : off;
+      byId('mod-tab-all').className = modUI.view === 'all' ? on : off;
+      byId('mod-filters').classList.toggle('hidden', modUI.view !== 'all');
+    }
+
+    function renderImportBox() {
+      const box = byId('mod-import');
+      const seeded = state.allQuestions.some(q => q.seed);
+      const texts = new Set(state.allQuestions.map(q => q.question.trim()));
+      const missing = SEED_QUESTIONS.filter(s => !texts.has(s.question.trim()));
+      const show = modUI.view === 'all' && !seeded && missing.length > 0 && !state.modError;
+      box.classList.toggle('hidden', !show);
+      box.innerHTML = show ? `
+        <div class="rounded-2xl border border-yellow-400/40 bg-yellow-400/10 p-4 text-xs sm:text-sm text-yellow-100">
+          📥 As <strong>${missing.length}</strong> perguntas iniciais do jogo ainda estão só no código do site e não podem ser editadas aqui.
+          Importe-as para o banco para poder editar textos, categorias e dificuldades.
+          <div class="mt-3"><button type="button" data-act="import" class="px-4 py-2 rounded-xl bg-yellow-400 text-slate-950 font-extrabold text-xs">Importar perguntas iniciais</button></div>
+        </div>` : '';
+    }
+
+    function questionCardHtml(q, compact) {
+      const optionsHtml = compact ? '' : `
+        <ul class="text-xs text-slate-300 mb-3 space-y-0.5">${q.options.map((opt, i) =>
+          `<li class="${i === q.correct ? 'text-emerald-300 font-bold' : ''}">${LETTERS[i]}) ${escapeHtml(opt)}${i === q.correct ? ' ✓' : ''}</li>`).join('')}</ul>
+        <div class="text-[11px] text-slate-400 mb-3">${escapeHtml(q.explanation)}</div>`;
+      const id = escapeHtml(String(q.dbId));
+      return `
+        <div class="rounded-2xl border border-mundao-border bg-mundao-surface p-4">
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <span class="text-xs text-yellow-300 font-bold">${escapeHtml(q.category)} • ${escapeHtml(DIFF_LABEL[q.diff] || '')}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full border font-bold ${STATUS_STYLE[q.status]}">${STATUS_LABEL[q.status]}</span>
+          </div>
+          <div class="font-bold text-white mb-2 ${compact ? 'line-clamp-2' : ''}">${escapeHtml(q.question)}</div>
+          ${optionsHtml}
+          <div class="flex flex-wrap gap-2">
+            ${q.status !== 'approved' ? `<button type="button" data-act="mod" data-status="approved" data-id="${id}" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">✅ Aprovar</button>` : ''}
+            ${q.status !== 'rejected' ? `<button type="button" data-act="mod" data-status="rejected" data-id="${id}" class="px-3.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-200 font-bold text-xs">❌ Reprovar</button>` : ''}
+            <button type="button" data-act="edit" data-id="${id}" class="px-3.5 py-1.5 rounded-xl bg-mundao-card border border-yellow-400/40 text-yellow-300 font-bold text-xs">✏️ Editar</button>
+          </div>
+        </div>`;
+    }
+
+    function renderModerationList() {
+      const box = byId('mod-list');
+      if (!box) return;
+      let list = state.allQuestions;
+      if (modUI.view === 'pending') {
+        list = list.filter(q => q.status === 'pending');
+      } else {
+        if (modUI.status !== 'all') list = list.filter(q => q.status === modUI.status);
+        if (modUI.cat !== 'all') list = list.filter(q => q.category === modUI.cat);
+        if (modUI.diff !== 'all') list = list.filter(q => q.diff === modUI.diff);
+        if (modUI.q) list = list.filter(q =>
+          (q.question + ' ' + q.options.join(' ') + ' ' + q.explanation).toLowerCase().includes(modUI.q));
+      }
+      if (!list.length) {
+        box.innerHTML = `<div class="rounded-2xl border border-mundao-border bg-mundao-surface p-5 text-sm text-slate-400">${
+          modUI.view === 'pending' ? 'Nenhuma pergunta pendente.' : 'Nenhuma pergunta encontrada com esses filtros.'}</div>`;
         return;
       }
-      box.innerHTML += state.pending.map(q => `
-        <div class="rounded-2xl border border-mundao-border bg-mundao-surface p-4">
-          <div class="text-xs text-yellow-300 font-bold mb-1">${escapeHtml(q.category)} • ${escapeHtml(q.difficulty || q.diff || '')}</div>
-          <div class="font-bold text-white mb-2">${escapeHtml(q.question)}</div>
-          <ul class="text-xs text-slate-300 mb-3 space-y-0.5">${q.options.map((opt, i) => `<li class="${i === q.correct ? 'text-emerald-300 font-bold' : ''}">${LETTERS[i]}) ${escapeHtml(opt)}${i === q.correct ? ' ✓' : ''}</li>`).join('')}</ul>
-          <div class="text-[11px] text-slate-400 mb-3">${escapeHtml(q.explanation)}</div>
-          <div class="flex gap-2">
-            <button type="button" data-mod="approved" data-id="${escapeHtml(String(q.dbId))}" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">✅ Aprovar</button>
-            <button type="button" data-mod="rejected" data-id="${escapeHtml(String(q.dbId))}" class="px-3.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-200 font-bold text-xs">❌ Reprovar</button>
+      const LIMIT = 200;
+      box.innerHTML = list.slice(0, LIMIT).map(q => questionCardHtml(q, modUI.view === 'all')).join('') +
+        (list.length > LIMIT ? `<div class="text-xs text-slate-400 text-center">Mostrando ${LIMIT} de ${list.length}. Use os filtros para refinar.</div>` : '');
+    }
+
+    // ---------- Edição ----------
+    function ensureEditModal() {
+      if (byId('edit-modal')) return;
+      const inp = 'w-full rounded-xl bg-mundao-bg border border-mundao-border px-3 py-2 text-sm text-white';
+      document.body.insertAdjacentHTML('beforeend', `
+        <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm overflow-y-auto p-4">
+          <div class="w-full max-w-2xl mx-auto my-6 rounded-3xl border border-yellow-400/40 bg-mundao-surface p-5 sm:p-6 shadow-2xl space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-black text-lg text-yellow-300">✏️ Editar pergunta</h3>
+              <button type="button" data-act="edit-close" class="text-slate-400 hover:text-white text-xl">✕</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <select id="edit-category" class="${inp}">
+                <option value="Geografia">Geografia</option>
+                <option value="Línguas">Línguas</option>
+                <option value="Bandeiras">Bandeiras</option>
+              </select>
+              <select id="edit-difficulty" class="${inp}">
+                <option value="Fácil">Fácil</option>
+                <option value="Média">Média</option>
+                <option value="Difícil">Difícil</option>
+              </select>
+              <select id="edit-status" class="${inp}">
+                <option value="approved">Aprovada</option>
+                <option value="pending">Pendente</option>
+                <option value="rejected">Reprovada</option>
+              </select>
+            </div>
+            <textarea id="edit-question" rows="3" placeholder="Enunciado da pergunta" class="${inp}"></textarea>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="edit-opt-0" placeholder="Alternativa A" class="${inp}" />
+              <input id="edit-opt-1" placeholder="Alternativa B" class="${inp}" />
+              <input id="edit-opt-2" placeholder="Alternativa C" class="${inp}" />
+              <input id="edit-opt-3" placeholder="Alternativa D" class="${inp}" />
+            </div>
+            <select id="edit-correct" class="${inp}">
+              <option value="0">Correta: A</option>
+              <option value="1">Correta: B</option>
+              <option value="2">Correta: C</option>
+              <option value="3">Correta: D</option>
+            </select>
+            <input id="edit-explanation" placeholder="Curiosidade do Canal Mundano" class="${inp}" />
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" data-act="edit-save" class="px-5 py-2.5 rounded-xl bg-yellow-400 text-slate-950 font-black text-sm">Salvar</button>
+              <button type="button" data-act="edit-close" class="px-5 py-2.5 rounded-xl bg-mundao-card border border-mundao-border text-slate-200 font-bold text-sm">Cancelar</button>
+              <button type="button" data-act="edit-delete" class="ml-auto px-4 py-2.5 rounded-xl bg-rose-500/20 text-rose-200 font-bold text-sm">🗑️ Excluir</button>
+            </div>
           </div>
-        </div>
-      `).join('');
+        </div>`);
+    }
+
+    function openEditModal(id) {
+      const q = state.allQuestions.find(x => String(x.dbId) === String(id));
+      if (!q) { toast('Pergunta não encontrada. Atualize a página.'); return; }
+      ensureEditModal();
+      editingId = q.dbId;
+      byId('edit-category').value = q.category;
+      byId('edit-difficulty').value = DIFF_LABEL[q.diff];
+      byId('edit-status').value = q.status;
+      byId('edit-question').value = q.question;
+      q.options.forEach((opt, i) => { byId(`edit-opt-${i}`).value = opt; });
+      byId('edit-correct').value = String(q.correct);
+      byId('edit-explanation').value = q.explanation;
+      byId('edit-modal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      editingId = null;
+      byId('edit-modal')?.classList.add('hidden');
+    }
+
+    async function refreshAfterChange() {
+      await Promise.all([carregarPendentes(), carregarPerguntasAprovadas()]);
+      renderModeration();
+    }
+
+    async function saveQuestionEdit() {
+      if (!sb || !isAdmin() || editingId === null) return;
+      const payload = {
+        category: byId('edit-category').value,
+        difficulty: byId('edit-difficulty').value,
+        question: byId('edit-question').value.trim(),
+        options: [0, 1, 2, 3].map(i => byId(`edit-opt-${i}`).value.trim()),
+        correct: Number(byId('edit-correct').value),
+        explanation: byId('edit-explanation').value.trim() || 'Curiosidade do Canal Mundano.',
+        status: byId('edit-status').value
+      };
+      if (!payload.question || payload.options.some(o => !o)) { toast('Preencha o enunciado e as quatro alternativas.'); return; }
+      if (payload.question.length > 300 || payload.explanation.length > 300 || payload.options.some(o => o.length > 100)) {
+        toast('Texto muito longo. Resuma a pergunta e as alternativas.'); return;
+      }
+      if (new Set(payload.options.map(o => o.toLowerCase())).size < 4) { toast('As quatro alternativas precisam ser diferentes.'); return; }
+      const { data, error } = await sb.from('questions').update(payload).eq('id', editingId).select('id');
+      if (error || !data || !data.length) {
+        console.error('Erro ao salvar:', error?.message || 'nenhuma linha alterada');
+        toast('Não foi possível salvar. Confira as permissões no Supabase.');
+        return;
+      }
+      closeEditModal();
+      await refreshAfterChange();
+      toast('Pergunta salva!');
+    }
+
+    async function deleteQuestion() {
+      if (!sb || !isAdmin() || editingId === null) return;
+      if (!confirm('Excluir esta pergunta de vez? Essa ação não pode ser desfeita.')) return;
+      const { data, error } = await sb.from('questions').delete().eq('id', editingId).select('id');
+      if (error || !data || !data.length) {
+        console.error('Erro ao excluir:', error?.message || 'nenhuma linha removida');
+        toast('Não foi possível excluir. Confira as permissões no Supabase.');
+        return;
+      }
+      closeEditModal();
+      await refreshAfterChange();
+      toast('Pergunta excluída.');
+    }
+
+    async function importSeedQuestions() {
+      if (!sb || !isAdmin()) return;
+      const texts = new Set(state.allQuestions.map(q => q.question.trim()));
+      const rows = SEED_QUESTIONS.filter(s => !texts.has(s.question.trim())).map(s => ({
+        category: s.category,
+        difficulty: DIFF_LABEL[s.diff],
+        question: s.question,
+        options: s.options,
+        correct: s.correct,
+        explanation: s.explanation,
+        status: 'approved',
+        seed: true,
+        author_email: 'importacao-inicial'
+      }));
+      if (!rows.length) { toast('Nada para importar.'); return; }
+      const { error } = await sb.from('questions').insert(rows);
+      if (error) {
+        console.error('Erro ao importar:', error.message);
+        toast('Não foi possível importar: ' + error.message);
+        return;
+      }
+      await refreshAfterChange();
+      toast(`${rows.length} perguntas importadas!`);
     }
 
     async function moderateQuestion(id, status) {
       if (!sb || !isAdmin()) { toast('Apenas o administrador pode moderar.'); return; }
-      const { error } = await sb.from('questions').update({ status }).eq('id', id);
-      if (error) {
-        console.error('Erro ao moderar:', error.message);
+      const { data, error } = await sb.from('questions').update({ status }).eq('id', id).select('id');
+      if (error || !data || !data.length) {
+        console.error('Erro ao moderar:', error?.message || 'nenhuma linha alterada');
         toast('Não foi possível atualizar a pergunta (confira as permissões no Supabase).');
         return;
       }
-      await Promise.all([carregarPendentes(), carregarPerguntasAprovadas()]);
-      renderModeration();
+      await refreshAfterChange();
       toast(status === 'approved' ? 'Pergunta aprovada!' : 'Pergunta reprovada.');
     }
 
@@ -1314,9 +1634,17 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       });
     }
 
-    document.getElementById('moderation-pending-list').addEventListener('click', (ev) => {
-      const btn = ev.target.closest('button[data-mod]');
-      if (btn) moderateQuestion(btn.dataset.id, btn.dataset.mod);
+    document.addEventListener('click', (ev) => {
+      const el = ev.target.closest('[data-act]');
+      if (!el || !isAdmin()) return;
+      const act = el.dataset.act;
+      if (act === 'view') { modUI.view = el.dataset.view; renderModeration(); }
+      else if (act === 'mod') moderateQuestion(el.dataset.id, el.dataset.status);
+      else if (act === 'edit') openEditModal(el.dataset.id);
+      else if (act === 'edit-close') closeEditModal();
+      else if (act === 'edit-save') saveQuestionEdit();
+      else if (act === 'edit-delete') deleteQuestion();
+      else if (act === 'import') importSeedQuestions();
     });
 
     document.getElementById('mfa-code').addEventListener('keydown', (ev) => {
