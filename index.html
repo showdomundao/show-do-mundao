@@ -399,10 +399,10 @@
   <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md rounded-3xl border border-yellow-400/40 bg-mundao-surface p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="font-black text-lg text-yellow-300">👤 Entrar / Cadastro</h3>
+        <h3 id="auth-title" class="font-black text-lg text-yellow-300">👤 Entrar / Cadastro</h3>
         <button type="button" onclick="closeAuthModal()" class="text-slate-400 hover:text-white text-xl">✕</button>
       </div>
-      <div class="grid grid-cols-2 gap-1 p-1 mb-4 rounded-xl bg-mundao-bg border border-mundao-border">
+      <div id="auth-tabs" class="grid grid-cols-2 gap-1 p-1 mb-4 rounded-xl bg-mundao-bg border border-mundao-border">
         <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="px-3 py-2 rounded-lg text-sm font-extrabold bg-yellow-400 text-slate-950">Entrar</button>
         <button type="button" id="auth-tab-register" onclick="setAuthMode('register')" class="px-3 py-2 rounded-lg text-sm font-bold text-slate-300 hover:text-white">Criar conta</button>
       </div>
@@ -783,9 +783,10 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
     function closeCardsModal() { document.getElementById('cards-modal').classList.add('hidden'); game.timerPaused = false; }
 
     let authMode = 'login';
+    let authLoginOnly = false;
 
     function setAuthMode(mode) {
-      authMode = mode === 'register' ? 'register' : 'login';
+      authMode = (mode === 'register' && !authLoginOnly) ? 'register' : 'login';
       const reg = authMode === 'register';
       const on = 'px-3 py-2 rounded-lg text-sm font-extrabold bg-yellow-400 text-slate-950';
       const off = 'px-3 py-2 rounded-lg text-sm font-bold text-slate-300 hover:text-white';
@@ -808,8 +809,12 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       document.getElementById('auth-toggle-pass').textContent = show ? '🙈' : '👁️';
     }
 
-    function openAuthModal(mode) {
-      setAuthMode(mode);
+    // loginOnly = true: janela só de entrada (sem "Criar conta"), usada no endereço de moderação
+    function openAuthModal(mode, loginOnly = false) {
+      authLoginOnly = Boolean(loginOnly);
+      document.getElementById('auth-tabs').classList.toggle('hidden', authLoginOnly);
+      document.getElementById('auth-title').textContent = authLoginOnly ? '🔐 Acesso restrito' : '👤 Entrar / Cadastro';
+      setAuthMode(authLoginOnly ? 'login' : mode);
       document.getElementById('auth-modal').classList.remove('hidden');
     }
 
@@ -830,7 +835,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       const btn = document.getElementById('auth-submit');
       btn.disabled = true;
       try {
-        if (authMode === 'register') {
+        if (authMode === 'register' && !authLoginOnly) {
           const confirm = document.getElementById('auth-password-confirm').value;
           if (password !== confirm) { toast('As senhas não conferem. Digite novamente.'); return; }
           const { data, error } = await sb.auth.signUp({ email, password });
@@ -988,7 +993,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       else if (modOpen) renderModeration();
 
       if (pendingModRoute) {
-        if (!user) { openAuthModal('login'); }
+        if (!user) { openAuthModal('login', true); }
         else if (state.isAdmin) { pendingModRoute = false; switchTab('moderation'); }
         else if (!state.adminNeedsMfa) { pendingModRoute = false; }
       }
@@ -1349,6 +1354,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
     const modUI = { view: 'pending', status: 'all', cat: 'all', diff: 'all', q: '' };
     let modBuilt = false;
     let editingId = null;
+    let editMode = 'edit';
     const byId = (id) => document.getElementById(id);
     const STATUS_LABEL = { approved: 'Aprovada', pending: 'Pendente', rejected: 'Reprovada' };
     const STATUS_STYLE = {
@@ -1367,6 +1373,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
         <div class="flex gap-2">
           <button type="button" id="mod-tab-pending" data-act="view" data-view="pending"></button>
           <button type="button" id="mod-tab-all" data-act="view" data-view="all">Todas as perguntas</button>
+          <button type="button" data-act="new" class="ml-auto px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-500 text-slate-950">➕ Nova pergunta</button>
         </div>
         <div id="mod-filters" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2">
           <select id="mod-f-status" onchange="onModFilter()" class="${SELECT_CLS}">
@@ -1433,7 +1440,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       const seeded = state.allQuestions.some(q => q.seed);
       const texts = new Set(state.allQuestions.map(q => q.question.trim()));
       const missing = SEED_QUESTIONS.filter(s => !texts.has(s.question.trim()));
-      const show = modUI.view === 'all' && !seeded && missing.length > 0 && !state.modError;
+      const show = !seeded && missing.length > 0 && !state.modError;
       box.classList.toggle('hidden', !show);
       box.innerHTML = show ? `
         <div class="rounded-2xl border border-yellow-400/40 bg-yellow-400/10 p-4 text-xs sm:text-sm text-yellow-100">
@@ -1496,7 +1503,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
         <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm overflow-y-auto p-4">
           <div class="w-full max-w-2xl mx-auto my-6 rounded-3xl border border-yellow-400/40 bg-mundao-surface p-5 sm:p-6 shadow-2xl space-y-3">
             <div class="flex items-center justify-between">
-              <h3 class="font-black text-lg text-yellow-300">✏️ Editar pergunta</h3>
+              <h3 id="edit-title" class="font-black text-lg text-yellow-300">✏️ Editar pergunta</h3>
               <button type="button" data-act="edit-close" class="text-slate-400 hover:text-white text-xl">✕</button>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1533,7 +1540,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
             <div class="flex flex-wrap gap-2 pt-1">
               <button type="button" data-act="edit-save" class="px-5 py-2.5 rounded-xl bg-yellow-400 text-slate-950 font-black text-sm">Salvar</button>
               <button type="button" data-act="edit-close" class="px-5 py-2.5 rounded-xl bg-mundao-card border border-mundao-border text-slate-200 font-bold text-sm">Cancelar</button>
-              <button type="button" data-act="edit-delete" class="ml-auto px-4 py-2.5 rounded-xl bg-rose-500/20 text-rose-200 font-bold text-sm">🗑️ Excluir</button>
+              <button type="button" id="edit-delete-btn" data-act="edit-delete" class="ml-auto px-4 py-2.5 rounded-xl bg-rose-500/20 text-rose-200 font-bold text-sm">🗑️ Excluir</button>
             </div>
           </div>
         </div>`);
@@ -1543,6 +1550,9 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       const q = state.allQuestions.find(x => String(x.dbId) === String(id));
       if (!q) { toast('Pergunta não encontrada. Atualize a página.'); return; }
       ensureEditModal();
+      editMode = 'edit';
+      byId('edit-title').textContent = '✏️ Editar pergunta';
+      byId('edit-delete-btn').classList.remove('hidden');
       editingId = q.dbId;
       byId('edit-category').value = q.category;
       byId('edit-difficulty').value = DIFF_LABEL[q.diff];
@@ -1554,8 +1564,26 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       byId('edit-modal').classList.remove('hidden');
     }
 
+    function openNewQuestionModal() {
+      ensureEditModal();
+      editMode = 'new';
+      editingId = null;
+      byId('edit-title').textContent = '➕ Nova pergunta';
+      byId('edit-delete-btn').classList.add('hidden');
+      byId('edit-category').value = 'Geografia';
+      byId('edit-difficulty').value = 'Fácil';
+      byId('edit-status').value = 'approved';
+      byId('edit-question').value = '';
+      [0, 1, 2, 3].forEach(i => { byId(`edit-opt-${i}`).value = ''; });
+      byId('edit-correct').value = '0';
+      byId('edit-explanation').value = '';
+      byId('edit-modal').classList.remove('hidden');
+      byId('edit-question').focus();
+    }
+
     function closeEditModal() {
       editingId = null;
+      editMode = 'edit';
       byId('edit-modal')?.classList.add('hidden');
     }
 
@@ -1565,7 +1593,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
     }
 
     async function saveQuestionEdit() {
-      if (!sb || !isAdmin() || editingId === null) return;
+      if (!sb || !isAdmin() || (editMode === 'edit' && editingId === null)) return;
       const payload = {
         category: byId('edit-category').value,
         difficulty: byId('edit-difficulty').value,
@@ -1580,10 +1608,24 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
         toast('Texto muito longo. Resuma a pergunta e as alternativas.'); return;
       }
       if (new Set(payload.options.map(o => o.toLowerCase())).size < 4) { toast('As quatro alternativas precisam ser diferentes.'); return; }
+      if (editMode === 'new') {
+        const { error: insErr } = await sb.from('questions').insert({ ...payload, author_email: 'moderador' });
+        if (insErr) {
+          console.error('Erro ao adicionar:', insErr.message);
+          const dica = /row-level security|permission/i.test(insErr.message) ? ' — rode o arquivo seguranca-editor.sql no Supabase.' : '';
+          toast('Não foi possível adicionar: ' + insErr.message + dica, 12000);
+          return;
+        }
+        closeEditModal();
+        modUI.view = 'all';
+        await refreshAfterChange();
+        toast('Pergunta adicionada!');
+        return;
+      }
       const { data, error } = await sb.from('questions').update(payload).eq('id', editingId).select('id');
       if (error || !data || !data.length) {
         console.error('Erro ao salvar:', error?.message || 'nenhuma linha alterada');
-        toast('Não foi possível salvar. Confira as permissões no Supabase.');
+        toast('Não foi possível salvar: ' + (error?.message || 'sem permissão para alterar'), 9000);
         return;
       }
       closeEditModal();
@@ -1597,7 +1639,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       const { data, error } = await sb.from('questions').delete().eq('id', editingId).select('id');
       if (error || !data || !data.length) {
         console.error('Erro ao excluir:', error?.message || 'nenhuma linha removida');
-        toast('Não foi possível excluir. Confira as permissões no Supabase.');
+        toast('Não foi possível excluir: ' + (error?.message || 'sem permissão'), 9000);
         return;
       }
       closeEditModal();
@@ -1623,7 +1665,8 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       const { error } = await sb.from('questions').insert(rows);
       if (error) {
         console.error('Erro ao importar:', error.message);
-        toast('Não foi possível importar: ' + error.message);
+        const dica = /seed|row-level security|permission/i.test(error.message) ? ' — rode o arquivo seguranca-editor.sql no Supabase.' : '';
+        toast('Não foi possível importar: ' + error.message + dica, 12000);
         return;
       }
       await refreshAfterChange();
@@ -1635,7 +1678,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       const { data, error } = await sb.from('questions').update({ status }).eq('id', id).select('id');
       if (error || !data || !data.length) {
         console.error('Erro ao moderar:', error?.message || 'nenhuma linha alterada');
-        toast('Não foi possível atualizar a pergunta (confira as permissões no Supabase).');
+        toast('Não foi possível atualizar: ' + (error?.message || 'sem permissão'), 9000);
         return;
       }
       await refreshAfterChange();
@@ -1657,6 +1700,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       if (act === 'view') { modUI.view = el.dataset.view; renderModeration(); }
       else if (act === 'mod') moderateQuestion(el.dataset.id, el.dataset.status);
       else if (act === 'edit') openEditModal(el.dataset.id);
+      else if (act === 'new') openNewQuestionModal();
       else if (act === 'edit-close') closeEditModal();
       else if (act === 'edit-save') saveQuestionEdit();
       else if (act === 'edit-delete') deleteQuestion();
@@ -1670,7 +1714,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
     window.addEventListener('hashchange', () => {
       if (location.hash !== MOD_ROUTE) return;
       pendingModRoute = true;
-      if (!state.currentUser) openAuthModal('login');
+      if (!state.currentUser) openAuthModal('login', true);
       else if (state.isAdmin) { pendingModRoute = false; switchTab('moderation'); }
       else if (state.adminNeedsMfa) openMfaModal();
     });
