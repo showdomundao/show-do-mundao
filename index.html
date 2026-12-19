@@ -267,6 +267,7 @@
           <h2 id="end-title" class="text-2xl sm:text-4xl font-black text-white mb-2">Fim de Jogo!</h2>
           <p id="end-subtitle" class="text-slate-300 text-sm sm:text-base mb-6"></p>
           <div id="end-score" class="text-3xl sm:text-4xl font-black text-gold-metallic mb-4">MD$ 0,00</div>
+          <p id="end-rank-note" class="text-xs sm:text-sm font-bold text-yellow-200 mb-4 min-h-[1.25rem]"></p>
           <div class="flex flex-wrap justify-center gap-4 text-xs text-slate-300 mb-6">
             <span>Acertos: <strong id="end-correct-count" class="text-emerald-400">0/15</strong></span>
             <span>Tempo: <strong id="end-total-time" class="text-sky-300">00m 00s</strong></span>
@@ -275,6 +276,7 @@
           <div class="flex flex-wrap justify-center gap-3">
             <button type="button" onclick="resetToStartScreen()" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-yellow-300 to-amber-500 text-slate-950 font-black text-sm">Jogar Novamente</button>
             <button type="button" onclick="switchTab('ranking')" class="px-6 py-3.5 rounded-2xl bg-mundao-card border border-mundao-border text-yellow-300 font-bold text-sm">Ver Ranking</button>
+            <button type="button" id="btn-rank-register" onclick="openRankModal()" class="hidden px-6 py-3.5 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm">🏆 Entrar no ranking</button>
           </div>
         </div>
       </div>
@@ -456,6 +458,20 @@
       <div id="cards-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4"></div>
       <div id="cards-result-text" class="hidden text-sm font-bold text-yellow-200 mb-4"></div>
       <button type="button" id="cards-close-btn" onclick="closeCardsModal()" class="hidden px-6 py-2.5 rounded-xl bg-yellow-400 text-slate-950 font-black text-sm">Continuar</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NOME NO RANKING ==================== -->
+  <div id="rank-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl border border-yellow-400/40 bg-mundao-surface p-6 shadow-2xl text-center animate-fade-in">
+      <div class="text-5xl mb-2">🏆</div>
+      <h3 class="font-black text-xl text-yellow-300 mb-1">Você entrou no ranking!</h3>
+      <p id="rank-modal-summary" class="text-xs sm:text-sm text-slate-300 mb-4"></p>
+      <input id="rank-name" maxlength="20" autocomplete="nickname" placeholder="Digite seu nome (até 20 letras)"
+        onkeydown="if (event.key === 'Enter') submitRankName()"
+        class="w-full text-center font-bold rounded-xl bg-mundao-bg border border-mundao-border px-3.5 py-3 text-white mb-3" />
+      <button type="button" id="rank-submit" onclick="submitRankName()" class="w-full py-3 rounded-xl bg-yellow-400 text-slate-950 font-black text-sm mb-2">Salvar no ranking</button>
+      <button type="button" onclick="closeRankModal()" class="w-full py-2 rounded-xl text-slate-300 hover:text-white text-xs font-bold">Agora não</button>
     </div>
   </div>
 
@@ -758,10 +774,73 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       setTimeout(() => el.remove(), ms);
     }
 
+    // ==================== SONS (gerados pelo próprio navegador, sem arquivos) ====================
+    const Sound = (() => {
+      let ctx = null;
+      function ensure() {
+        if (state.muted) return null;
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          try { ctx = new AC(); } catch (_) { return null; }
+        }
+        if (ctx.state === 'suspended') { try { ctx.resume(); } catch (_) {} }
+        return ctx;
+      }
+      // Uma nota: frequência, início (s), duração (s), forma da onda, volume e glissando opcional
+      function tone(freq, start, dur, type = 'sine', vol = 0.15, slideTo = null) {
+        const c = ensure();
+        if (!c) return;
+        try {
+          const t0 = c.currentTime + start;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.05);
+        } catch (_) {}
+      }
+      return {
+        unlock() { ensure(); },
+        // Ligou o som: um "bip" curto de confirmação
+        blip() { tone(880, 0, 0.12, 'sine', 0.12); },
+        // Resposta certa: arpejo alegre (dó-mi-sol-dó)
+        correct() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.09, 0.24, 'triangle', 0.18));
+          tone(2093, 0.3, 0.2, 'sine', 0.05);
+        },
+        // Resposta errada: som grave descendente
+        wrong() {
+          tone(196, 0, 0.5, 'sawtooth', 0.14, 92);
+          tone(98, 0, 0.55, 'square', 0.09, 55);
+        },
+        // Tempo acabando: tique curto (mais agudo nos 3 últimos segundos)
+        tick(urgent) { tone(urgent ? 1500 : 1000, 0, 0.05, 'square', 0.07); },
+        // Vitória: pequena fanfarra
+        victory() {
+          const melody = [[523.25, 0, 0.15], [659.25, 0.16, 0.15], [783.99, 0.32, 0.15],
+                          [1046.5, 0.48, 0.4], [783.99, 0.95, 0.15], [1046.5, 1.12, 0.8]];
+          melody.forEach(([f, s, d]) => tone(f, s, d, 'triangle', 0.17));
+          [523.25, 659.25, 783.99].forEach(f => tone(f, 1.12, 0.8, 'sine', 0.07));
+        }
+      };
+    })();
+
+    // Navegadores só liberam áudio depois de um clique/toque do usuário
+    document.addEventListener('pointerdown', () => Sound.unlock());
+
     function toggleSound() {
       state.muted = !state.muted;
       document.getElementById('sound-icon').textContent = state.muted ? '🔇' : '🔊';
       document.getElementById('sound-label').textContent = state.muted ? 'Mudo' : 'Som';
+      if (!state.muted) { Sound.unlock(); Sound.blip(); }
     }
 
     function switchTab(tab) {
@@ -1017,9 +1096,67 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       }
     }
 
-    function playerName() {
-      const base = String(state.currentUser?.email || '').split('@')[0].slice(0, 20);
-      return base || 'Visitante';
+    // ==================== RANKING ====================
+    const RANKING_LIMIT = 50;
+    let pendingRank = null;
+    let rankSaving = false;
+
+    // Conta de moderador (mesmo antes do 2FA) nunca entra no ranking
+    function isAdminAccount() { return state.isAdmin === true || state.adminNeedsMfa === true; }
+
+    function rankCompare(a, b) {
+      return (b.prize - a.prize) || (a.timeSeconds - b.timeSeconds) || (a.helpsUsed - b.helpsUsed);
+    }
+
+    // Entra se o ranking ainda tem vaga ou se o resultado supera o último colocado
+    function qualifiesForRanking(entry) {
+      const list = [...state.ranking].sort(rankCompare);
+      if (list.length < RANKING_LIMIT) return true;
+      return rankCompare(entry, list[RANKING_LIMIT - 1]) < 0;
+    }
+
+    function cleanPlayerName(s) {
+      return String(s || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+    }
+
+    function openRankModal() {
+      if (!pendingRank) return;
+      document.getElementById('rank-modal-summary').textContent =
+        `${formatMunds(pendingRank.prize)} • ${formatTime(pendingRank.timeSeconds)} • ${pendingRank.helpsUsed} ajuda(s)`;
+      const input = document.getElementById('rank-name');
+      if (!input.value) {
+        try { input.value = localStorage.getItem('mundao_nome') || ''; } catch (_) {}
+      }
+      document.getElementById('rank-modal').classList.remove('hidden');
+      input.focus();
+    }
+
+    function closeRankModal() { document.getElementById('rank-modal').classList.add('hidden'); }
+
+    async function submitRankName() {
+      if (!pendingRank || rankSaving) return;
+      const name = cleanPlayerName(document.getElementById('rank-name').value);
+      if (name.length < 2) { toast('Digite um nome com pelo menos 2 letras.'); return; }
+      if (!sb) { toast('Ranking indisponível no momento. Recarregue a página.'); return; }
+      const btn = document.getElementById('rank-submit');
+      rankSaving = true; btn.disabled = true; btn.textContent = 'Salvando...';
+      const entry = pendingRank;
+      const { error } = await sb.from('ranking_entries').insert({
+        player_name: name, prize: entry.prize, time_seconds: entry.timeSeconds, helps_used: entry.helpsUsed
+      });
+      rankSaving = false; btn.disabled = false; btn.textContent = 'Salvar no ranking';
+      if (error) {
+        console.error('Erro ao salvar no ranking:', error.message);
+        toast('Não foi possível salvar no ranking: ' + error.message, 9000);
+        return;
+      }
+      try { localStorage.setItem('mundao_nome', name); } catch (_) {}
+      pendingRank = null;
+      closeRankModal();
+      document.getElementById('btn-rank-register').classList.add('hidden');
+      document.getElementById('end-rank-note').textContent = `✅ Você entrou no ranking como "${name}"!`;
+      await carregarRanking();
+      toast('Você entrou no ranking!');
     }
 
         function selectLevel(lvl) {
@@ -1073,6 +1210,9 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
     }
 
         function startGame() {
+      Sound.unlock();
+      game.sessionId = (game.sessionId || 0) + 1;
+      pendingRank = null;
       const built = buildDeck();
       game.deck = built.deck;
       game.reserve = built.reserve;
@@ -1114,8 +1254,10 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
         game.timer--;
         document.getElementById('timer-value').textContent = game.timer;
         document.getElementById('timer-bar').style.width = `${Math.max(0, (game.timer / QUESTION_TIME_LIMIT) * 100)}%`;
+        if (game.timer > 0 && game.timer <= 5) Sound.tick(game.timer <= 3);
         if (game.timer <= 0) {
           stopTimer();
+          Sound.wrong();
           game.totalTime += QUESTION_TIME_LIMIT;
           endGame('timeout', game.index >= 10 ? 50000 : game.index >= 5 ? 5000 : 0);
         }
@@ -1165,7 +1307,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       game.answered = true;
       stopTimer();
       document.querySelectorAll('.atlas-blink').forEach(el => el.classList.remove('atlas-blink'));
-      game.totalTime += Math.max(1, QUESTION_TIME_LIMIT - game.timer);
+      game.totalTime += Math.max(2, QUESTION_TIME_LIMIT - game.timer);
       const q = game.deck[game.index];
       const ok = idx === q.correct;
 
@@ -1179,10 +1321,12 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       const nextBtn = document.getElementById('feedback-next-btn');
       if (ok) {
         game.correctCount++;
+        Sound.correct();
         nextBtn.textContent = game.index === 14 ? 'Ver Vitória!' : 'Próxima →';
         nextBtn.className = 'px-6 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm';
         nextBtn.onclick = () => game.index === 14 ? endGame('victory', 1000000) : (game.index++, renderQuestion());
       } else {
+        Sound.wrong();
         const safe = game.index >= 10 ? 50000 : game.index >= 5 ? 5000 : 0;
         nextBtn.textContent = `Ver Resultado (${formatMunds(safe)})`;
         nextBtn.className = 'px-6 py-2.5 rounded-xl bg-rose-500 text-white font-extrabold text-sm';
@@ -1198,26 +1342,15 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       endGame('stop', prize);
     }
 
-        function endGame(reason, prize) {
+        async function endGame(reason, prize) {
       if (game.ended) return;
       game.ended = true;
       game.timerPaused = false;
       closeAudienceModal(); closeCardsModal();
       stopTimer();
       const helpsUsed = (3 - game.skipsLeft) + (game.atlasUsed ? 1 : 0) + (game.audienceUsed ? 1 : 0) + (game.cardsUsed ? 1 : 0);
-      if (prize > 0) {
-        const name = playerName();
-        const timeSeconds = game.totalTime || 30;
-        state.ranking.push({ name, prize, timeSeconds, helpsUsed });
-        if (sb) {
-          sb.from('ranking_entries')
-            .insert({ player_name: name, prize, time_seconds: timeSeconds, helps_used: helpsUsed })
-            .then(({ error }) => {
-              if (error) { console.error('Erro ao salvar no ranking:', error.message); return; }
-              carregarRanking();
-            });
-        }
-      }
+      const timeSeconds = Math.max(2, game.totalTime);
+      const sessionId = game.sessionId;
       if (prize > state.highScore) state.highScore = prize;
       document.getElementById('header-highscore').textContent = formatMunds(state.highScore);
       document.getElementById('quiz-active-screen').classList.add('hidden');
@@ -1226,8 +1359,34 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       document.getElementById('end-subtitle').textContent = reason === 'stop' ? 'Você parou com segurança.' : 'Confira seu desempenho.';
       document.getElementById('end-score').textContent = formatMunds(prize);
       document.getElementById('end-correct-count').textContent = `${game.correctCount}/15`;
-      document.getElementById('end-total-time').textContent = formatTime(game.totalTime);
+      document.getElementById('end-total-time').textContent = formatTime(timeSeconds);
       document.getElementById('end-helps-used').textContent = helpsUsed;
+      if (reason === 'victory') Sound.victory();
+
+      // ---- Ranking: qualquer pessoa (cadastrada ou não) pode entrar, menos o moderador ----
+      const note = document.getElementById('end-rank-note');
+      const regBtn = document.getElementById('btn-rank-register');
+      regBtn.classList.add('hidden');
+      pendingRank = null;
+      if (prize <= 0) { note.textContent = 'O ranking registra quem termina a partida com prêmio.'; return; }
+      if (isAdminAccount()) { note.textContent = '🛡️ Conta de moderador: esta partida não entra no ranking.'; return; }
+      note.textContent = 'Verificando o ranking...';
+      const entry = { prize, timeSeconds, helpsUsed };
+      try {
+        await carregarRanking();
+        if (game.sessionId !== sessionId) return; // já começou outra partida
+        if (qualifiesForRanking(entry)) {
+          pendingRank = entry;
+          note.textContent = '🏆 Seu resultado entra no ranking!';
+          regBtn.classList.remove('hidden');
+          openRankModal();
+        } else {
+          note.textContent = 'Seu resultado não alcançou o ranking desta vez. Tente de novo!';
+        }
+      } catch (err) {
+        console.error('Erro ao verificar o ranking:', err);
+        note.textContent = '';
+      }
     }
 
     function useSkip() {
@@ -1773,7 +1932,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
     });
 
     document.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Escape') { closeDonateModal(); closeAuthModal(); }
+      if (ev.key === 'Escape') { closeDonateModal(); closeAuthModal(); closeRankModal(); }
     });
 
     document.addEventListener('DOMContentLoaded', async () => {
