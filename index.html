@@ -100,6 +100,9 @@
         <button type="button" data-tab="submit" onclick="switchTab('submit')" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
           <span>✍️</span> Enviar
         </button>
+        <button type="button" data-tab="contact" onclick="switchTab('contact')" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
+          <span>💬</span> Falar com o desenvolvedor
+        </button>
         <button type="button" onclick="openDonateModal()" class="px-3 py-1.5 rounded-lg text-sm font-bold text-emerald-300 hover:text-white hover:bg-emerald-500/15 transition flex items-center gap-1.5">
           <span>💚</span> Faça uma doação
         </button>
@@ -137,6 +140,7 @@
       <button type="button" data-tab="rules" onclick="switchTab('rules')" class="nav-btn-mobile flex flex-col items-center px-2 py-1 rounded-lg">📜<span>Regras</span></button>
       <button type="button" data-tab="ranking" onclick="switchTab('ranking')" class="nav-btn-mobile flex flex-col items-center px-2 py-1 rounded-lg">🏆<span>Ranking</span></button>
       <button type="button" data-tab="submit" onclick="switchTab('submit')" class="nav-btn-mobile flex flex-col items-center px-2 py-1 rounded-lg">✍️<span>Enviar</span></button>
+      <button type="button" data-tab="contact" onclick="switchTab('contact')" class="nav-btn-mobile flex flex-col items-center px-2 py-1 rounded-lg">💬<span>Dev</span></button>
       <button type="button" onclick="openDonateModal()" class="flex flex-col items-center px-2 py-1 rounded-lg text-emerald-300">💚<span>Doar</span></button>
     </nav>
   </header>
@@ -357,6 +361,20 @@
         </select>
         <input id="sub-explanation" placeholder="Curiosidade do Canal Mundano" class="w-full rounded-xl bg-mundao-bg border border-mundao-border px-3 py-2 text-sm text-white" />
         <button type="submit" class="w-full py-3 rounded-2xl bg-yellow-400 text-slate-950 font-black text-sm">Enviar para Moderação</button>
+      </form>
+    </section>
+
+    <!-- ABA: FALAR COM O DESENVOLVEDOR -->
+    <section id="tab-contact" class="tab-panel hidden animate-fade-in">
+      <form onsubmit="handleContactSubmit(event)" class="max-w-2xl mx-auto rounded-3xl border border-mundao-border bg-mundao-surface/95 p-6 space-y-4">
+        <h2 class="text-2xl font-black text-white">💬 Falar com o desenvolvedor</h2>
+        <p class="text-sm text-slate-300">Encontrou um erro, tem uma sugestão ou quer dizer um oi? Escreva abaixo que a mensagem chega direto para mim.</p>
+        <input id="contact-name" required maxlength="80" autocomplete="name" placeholder="Seu nome" class="w-full rounded-xl bg-mundao-bg border border-mundao-border px-3.5 py-2.5 text-sm text-white" />
+        <input id="contact-email" type="email" required maxlength="120" autocomplete="email" placeholder="Seu e-mail (para eu poder responder)" class="w-full rounded-xl bg-mundao-bg border border-mundao-border px-3.5 py-2.5 text-sm text-white" />
+        <!-- Campo-isca contra robôs: pessoas não veem nem preenchem -->
+        <input id="contact-website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" />
+        <textarea id="contact-message" required rows="6" maxlength="2000" placeholder="Sua mensagem..." class="w-full rounded-xl bg-mundao-bg border border-mundao-border px-3.5 py-2.5 text-sm text-white"></textarea>
+        <button type="submit" id="contact-submit-btn" class="w-full py-3 rounded-2xl bg-yellow-400 text-slate-950 font-black text-sm">Enviar mensagem</button>
       </form>
     </section>
 
@@ -1265,8 +1283,15 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       opts.forEach(c => {
         const card = document.createElement('button');
         card.type = 'button';
-        card.className = 'h-28 rounded-2xl bg-gradient-to-br from-mundao-royal to-mundao-card border-2 border-yellow-400/60 font-black text-yellow-300 text-3xl';
-        card.textContent = '🂠';
+        card.className = 'h-28 rounded-2xl bg-gradient-to-br from-mundao-royal to-mundao-card border-2 border-yellow-400/60 font-black text-yellow-300 text-3xl overflow-hidden flex items-center justify-center p-1';
+        // Carta virada: mostra a logo do jogo (mesmo arquivo usado no cabeçalho)
+        const backImg = document.createElement('img');
+        backImg.src = 'logo-show-do-mundao.jpeg';
+        backImg.alt = 'Show do Mundão';
+        backImg.draggable = false;
+        backImg.className = 'w-full h-full object-contain rounded-xl pointer-events-none';
+        backImg.onerror = () => { card.textContent = '🂠'; };
+        card.appendChild(backImg);
         card.setAttribute('aria-label', 'Carta virada');
         card.onclick = () => {
           if (picked) return;
@@ -1274,7 +1299,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
           grid.querySelectorAll('button').forEach(b => { b.disabled = true; b.classList.add('opacity-60'); });
           card.disabled = false;
           card.classList.remove('opacity-60');
-          card.textContent = c.label;
+          card.textContent = c.label; // remove a logo e mostra a carta escolhida
           card.classList.remove('text-3xl');
           card.classList.add('text-lg', 'bg-yellow-400', 'text-slate-950');
           const q = game.deck[game.index];
@@ -1351,6 +1376,34 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
     }
 
     // ==================== PAINEL DO MODERADOR ====================
+    let lastContactAt = 0;
+
+    async function handleContactSubmit(e) {
+      e.preventDefault();
+      const form = e.target;
+      // Robôs preenchem o campo escondido: finge sucesso e não envia
+      if (document.getElementById('contact-website').value) { form.reset(); toast('Mensagem enviada!'); return; }
+      if (Date.now() - lastContactAt < 60000) { toast('Aguarde um minuto antes de enviar outra mensagem.'); return; }
+      const name = document.getElementById('contact-name').value.trim();
+      const email = document.getElementById('contact-email').value.trim();
+      const message = document.getElementById('contact-message').value.trim();
+      if (!name || !email || !message) { toast('Preencha nome, e-mail e mensagem.'); return; }
+      if (name.length > 80 || email.length > 120 || message.length > 2000) { toast('Texto muito longo. Resuma a mensagem.'); return; }
+      if (!sb) { toast('Envio indisponível no momento. Recarregue a página.'); return; }
+      const btn = document.getElementById('contact-submit-btn');
+      btn.disabled = true; btn.textContent = 'Enviando...';
+      const { error } = await sb.from('contact_messages').insert({ name, email, message });
+      btn.disabled = false; btn.textContent = 'Enviar mensagem';
+      if (error) {
+        console.error('Erro ao enviar mensagem:', error.message);
+        toast('Não foi possível enviar a mensagem. Tente novamente em instantes.');
+        return;
+      }
+      lastContactAt = Date.now();
+      form.reset();
+      toast('Mensagem enviada! Obrigado pelo contato.');
+    }
+
     const modUI = { view: 'pending', status: 'all', cat: 'all', diff: 'all', q: '' };
     let modBuilt = false;
     let editingId = null;
