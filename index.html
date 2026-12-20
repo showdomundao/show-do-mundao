@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Show do Mundão - Quiz Oficial</title>
+  <link rel="icon" type="image/jpeg" href="logo-show-do-mundao.jpeg" />
+  <link rel="shortcut icon" href="logo-show-do-mundao.jpeg" />
+  <link rel="apple-touch-icon" href="logo-show-do-mundao.jpeg" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1499,8 +1502,16 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
 
         let lastSubmitAt = 0;
 
+    let submittingQuestion = false;
     async function handleQuestionSubmit(e) {
       e.preventDefault();
+      if (submittingQuestion) return;
+      submittingQuestion = true;
+      try { await handleQuestionSubmitCore(e); }
+      finally { submittingQuestion = false; }
+    }
+
+    async function handleQuestionSubmitCore(e) {
       const form = e.target;
       if (Date.now() - lastSubmitAt < 30000) { toast('Aguarde alguns segundos antes de enviar outra pergunta.'); return; }
       const payload = {
@@ -1804,7 +1815,20 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       renderModeration();
     }
 
+    let savingQuestion = false;
     async function saveQuestionEdit() {
+      if (savingQuestion) return; // evita salvar duas vezes com duplo toque
+      savingQuestion = true;
+      const btn = document.querySelector('#edit-modal [data-act="edit-save"]');
+      if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = 'Salvando...'; }
+      try { await saveQuestionEditCore(); }
+      finally {
+        savingQuestion = false;
+        if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label || 'Salvar'; }
+      }
+    }
+
+    async function saveQuestionEditCore() {
       if (!sb || !isAdmin() || (editMode === 'edit' && editingId === null)) return;
       const payload = {
         category: byId('edit-category').value,
@@ -1821,6 +1845,8 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       }
       if (new Set(payload.options.map(o => o.toLowerCase())).size < 4) { toast('As quatro alternativas precisam ser diferentes.'); return; }
       if (editMode === 'new') {
+        const jaExiste = state.allQuestions.some(q => q.question.trim().toLowerCase() === payload.question.toLowerCase());
+        if (jaExiste) { toast('Já existe uma pergunta com esse mesmo enunciado.'); return; }
         const { error: insErr } = await sb.from('questions').insert({ ...payload, author_email: 'moderador' });
         if (insErr) {
           console.error('Erro ao adicionar:', insErr.message);
