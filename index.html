@@ -117,11 +117,7 @@
           <span id="sound-label" class="hidden sm:inline">Som</span>
         </button>
 
-        <div id="auth-header-logged-out">
-          <button type="button" onclick="openAuthModal('register')" class="px-3 py-1.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-xs transition flex items-center gap-1.5">
-            <span>👤</span> <span class="hidden sm:inline">Entrar / Cadastro</span>
-          </button>
-        </div>
+        <div id="auth-header-logged-out"></div>
 
         <div id="auth-header-logged-in" class="hidden items-center gap-2 px-2.5 py-1 rounded-xl bg-mundao-surface border border-emerald-400/40 text-xs">
           <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
@@ -364,6 +360,11 @@
           <option value="3">Correta: D</option>
         </select>
         <input id="sub-explanation" placeholder="Curiosidade do Canal Mundano" class="w-full rounded-xl bg-mundao-bg border border-mundao-border px-3 py-2 text-sm text-white" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="sub-author-name" maxlength="80" autocomplete="name" placeholder="Seu nome (opcional)" class="rounded-xl bg-mundao-bg border border-mundao-border px-3 py-2 text-sm text-white" />
+          <input id="sub-author-email" type="email" maxlength="120" autocomplete="email" placeholder="Seu e-mail (opcional)" class="rounded-xl bg-mundao-bg border border-mundao-border px-3 py-2 text-sm text-white" />
+        </div>
+        <p class="text-[11px] text-slate-400">Não precisa de cadastro. Nome e e-mail são opcionais e só servem para a moderação falar com você, se for preciso.</p>
         <button type="submit" class="w-full py-3 rounded-2xl bg-yellow-400 text-slate-950 font-black text-sm">Enviar para Moderação</button>
       </form>
     </section>
@@ -610,6 +611,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
         status: ('status' in row) ? canonicalStatus(row.status) : 'approved',
         seed: row.seed === true,
         authorEmail: row.author_email || '',
+        authorName: row.author_name || '',
         createdAt: row.created_at || ''
       };
     }
@@ -910,7 +912,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
 
     // loginOnly = true: janela só de entrada (sem "Criar conta"), usada no endereço de moderação
     function openAuthModal(mode, loginOnly = false) {
-      authLoginOnly = Boolean(loginOnly);
+      authLoginOnly = true; // cadastro público desativado: só login (moderador)
       document.getElementById('auth-tabs').classList.toggle('hidden', authLoginOnly);
       document.getElementById('auth-title').textContent = authLoginOnly ? '🔐 Acesso restrito' : '👤 Entrar / Cadastro';
       setAuthMode(authLoginOnly ? 'login' : mode);
@@ -1528,11 +1530,22 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
         toast('As quatro alternativas precisam ser diferentes.'); return;
       }
       if (!sb) { toast('Envio indisponível no momento. Recarregue a página.'); return; }
-      const { error } = await sb.from('questions').insert({
+      const authorName = document.getElementById('sub-author-name').value.trim().slice(0, 80);
+      const authorEmail = document.getElementById('sub-author-email').value.trim().slice(0, 120);
+      if (authorEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authorEmail)) { toast('Esse e-mail não parece válido. Corrija ou deixe em branco.'); return; }
+      const row = {
         ...payload,
-        author_email: state.currentUser?.email || null,
+        author_name: authorName || null,
+        author_email: authorEmail || null,
         status: 'pending'
-      });
+      };
+      let { error } = await sb.from('questions').insert(row);
+      if (error && /author_name/i.test(error.message)) {
+        // coluna ainda não criada no Supabase: envia sem o nome para a pergunta não se perder
+        console.warn('Coluna author_name ausente; rode o SQL de nome opcional.');
+        delete row.author_name;
+        ({ error } = await sb.from('questions').insert(row));
+      }
       if (error) {
         console.error('Erro ao enviar pergunta:', error.message);
         toast('Não foi possível enviar a pergunta. Tente novamente.');
@@ -1685,6 +1698,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
             <span class="text-[10px] px-2 py-0.5 rounded-full border font-bold ${STATUS_STYLE[q.status]}">${STATUS_LABEL[q.status]}</span>
           </div>
           <div class="font-bold text-white mb-2 ${compact ? 'line-clamp-2' : ''}">${escapeHtml(q.question)}</div>
+          ${(q.authorName || (q.authorEmail && q.authorEmail.includes('@'))) ? `<div class="text-[11px] text-slate-400 mb-2">Enviada por: ${escapeHtml([q.authorName, q.authorEmail].filter(Boolean).join(' • '))}</div>` : ''}
           ${optionsHtml}
           <div class="flex flex-wrap gap-2">
             ${q.status !== 'approved' ? `<button type="button" data-act="mod" data-status="approved" data-id="${id}" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">✅ Aprovar</button>` : ''}
