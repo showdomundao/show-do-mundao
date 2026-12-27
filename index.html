@@ -136,6 +136,11 @@
       background: rgba(16,38,77,.9); border: 1px solid rgba(30,58,110,.9); color: #93c5fd; text-align: center; }
     .ladder-chip.current { background: linear-gradient(180deg,#fde68a,#f59e0b); color: #071326; border-color: #fde68a; }
     .ladder-chip.safe { color: #6ee7b7; border-color: rgba(52,211,153,.5); }
+    /* Sem rolagem lateral no celular: a página nunca passa da largura da tela.
+       overflow-x: clip (e não hidden) para não quebrar o cabeçalho fixo (sticky). */
+    html, body { max-width: 100%; overflow-x: clip; }
+    #quiz-active-screen, #quiz-active-screen > div { min-width: 0; max-width: 100%; }
+    #mobile-ladder { position: relative; max-width: 100%; overscroll-behavior-x: contain; }
   </style>
 </head>
 <body class="font-sans antialiased selection:bg-yellow-400 selection:text-slate-950">
@@ -192,8 +197,8 @@
           <span id="effects-icon">🔊</span>
           <span id="effects-label" class="hidden sm:inline">Efeitos</span>
         </button>
-        <button type="button" id="btn-narration-toggle" onclick="toggleNarration()" aria-pressed="true" title="Narração ligada. Toque para desligar só a narração." class="px-2.5 py-1.5 rounded-xl bg-mundao-surface hover:bg-mundao-card border border-mundao-border text-xs font-bold text-slate-200 transition flex items-center gap-1">
-          <span id="narration-icon">🗣️</span>
+        <button type="button" id="btn-narration-toggle" onclick="toggleNarration()" aria-pressed="false" title="Narração desligada. Toque para ligar só a narração." style="opacity:0.55;filter:grayscale(1)" class="px-2.5 py-1.5 rounded-xl bg-mundao-surface hover:bg-mundao-card border border-mundao-border text-xs font-bold text-slate-200 transition flex items-center gap-1">
+          <span id="narration-icon">🔇</span>
           <span id="narration-label" class="hidden sm:inline">Narração</span>
         </button>
 
@@ -229,7 +234,7 @@
   </div>
 
   <!-- Toast -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] px-4 sm:px-0 pointer-events-none"></div>
 
   <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
   <main class="max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-8">
@@ -270,7 +275,7 @@
           <div class="hero-content">
           <img src="logo-show-do-mundao.jpeg" alt="Logo Show do Mundão" onerror="this.classList.add('hidden')" class="hero-logo mx-auto mb-5" />
           <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-yellow-400/15 border border-yellow-400/35 text-yellow-300 text-xs font-extrabold uppercase tracking-wider mb-5">
-            15 Perguntas • 30 segundos por questão
+            15 Perguntas • 1 minuto por questão
           </span>
 
           <h1 class="text-4xl sm:text-5xl font-black tracking-tight text-white mb-4">
@@ -332,7 +337,7 @@
                 <div id="q-current-prize" class="text-lg sm:text-xl font-black text-yellow-300 leading-none">MD$ 1.000,00</div>
               </div>
               <div id="timer-box" class="w-12 h-12 rounded-2xl bg-mundao-bg border-2 border-yellow-400/60 flex flex-col items-center justify-center">
-                <span id="timer-value" class="text-lg font-black text-yellow-300 leading-none">30</span>
+                <span id="timer-value" class="text-lg font-black text-yellow-300 leading-none">60</span>
                 <span class="text-[9px] text-slate-400 uppercase font-bold">seg</span>
               </div>
             </div>
@@ -414,8 +419,8 @@
         <p class="text-sm text-slate-300 mb-6">Entenda como funciona o jogo, os patamares de segurança, as ajudas e o desempate no Ranking.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           <div class="rounded-2xl bg-mundao-bg/75 border border-mundao-border p-4">
-            <h3 class="font-black text-yellow-300 mb-1">🎯 15 Perguntas e 30s</h3>
-            <p class="text-slate-300 text-xs sm:text-sm">Cada partida tem 15 questões com 4 alternativas (A–D) e cronômetro de 30 segundos por pergunta.</p>
+            <h3 class="font-black text-yellow-300 mb-1">🎯 15 Perguntas e 60s</h3>
+            <p class="text-slate-300 text-xs sm:text-sm">Cada partida tem 15 questões com 4 alternativas (A–D) e cronômetro de 60 segundos (1 minuto) por pergunta.</p>
           </div>
           <div class="rounded-2xl bg-mundao-bg/75 border border-mundao-border p-4">
             <h3 class="font-black text-emerald-300 mb-1">🛡️ Patamares de Segurança</h3>
@@ -628,7 +633,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_iH5mbNVy0NtyctkSPW3isw_gbotmp8o';
 const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
-    const QUESTION_TIME_LIMIT = 30;
+    const QUESTION_TIME_LIMIT = 60;
     const LETTERS = ['A', 'B', 'C', 'D'];
     const PRIZE_LADDER = [
       { step: 1, value: 1000, safe: false }, { step: 2, value: 2000, safe: false },
@@ -701,7 +706,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       modInvalid: 0,
       highScore: 0,
       effectsMuted: false,
-      narrationMuted: false
+      narrationMuted: true
     };
     const DIFF_LABEL = { facil: 'Fácil', medio: 'Média', dificil: 'Difícil' };
     const DIFF_FROM_LABEL = {
@@ -1493,14 +1498,34 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       const mobileLadder = document.getElementById('mobile-ladder');
       if (mobileLadder) {
         mobileLadder.innerHTML = '';
+        let currentChip = null;
         PRIZE_LADDER.forEach(item => {
           const chip = document.createElement('div');
           chip.className = `ladder-chip ${item.step - 1 === game.index ? 'current' : item.safe ? 'safe' : ''}`;
           chip.textContent = formatMunds(item.value).replace(',00', '');
           mobileLadder.appendChild(chip);
-          if (item.step - 1 === game.index) chip.scrollIntoView({ block: 'nearest', inline: 'center' });
+          if (item.step - 1 === game.index) currentChip = chip;
         });
+        // Centraliza o chip atual rolando SÓ a faixa de prêmios.
+        // (chip.scrollIntoView rolava a página inteira no celular e a tela
+        //  do jogo ficava deslocada para a esquerda, cortando o conteúdo.)
+        if (currentChip) {
+          const targetLeft = currentChip.offsetLeft - (mobileLadder.clientWidth - currentChip.offsetWidth) / 2;
+          mobileLadder.scrollLeft = Math.max(0, targetLeft);
+        }
       }
+
+      // Nova pergunta sempre alinhada: sem deslocamento lateral e com o
+      // topo da tela do jogo visível abaixo do cabeçalho fixo.
+      window.scrollTo(0, window.scrollY);
+      requestAnimationFrame(() => {
+        const active = document.getElementById('quiz-active-screen');
+        if (!active || active.classList.contains('hidden')) return;
+        const header = document.querySelector('header');
+        const headerH = header ? header.offsetHeight : 0;
+        const y = active.getBoundingClientRect().top + window.scrollY - headerH - 8;
+        window.scrollTo(0, Math.max(0, y));
+      });
 
       startTimer();
       speakQuestion(q);
@@ -2210,6 +2235,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
     });
 
     document.addEventListener('DOMContentLoaded', async () => {
+      updateSoundButtons();
       updateBadges();
       switchTab('play');
       if (!sb) { console.warn('Supabase indisponível: o jogo roda só com as perguntas locais.'); return; }
