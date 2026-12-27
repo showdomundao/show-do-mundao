@@ -188,9 +188,13 @@
 
       <!-- Controles Direita -->
       <div class="flex items-center gap-2 shrink-0">
-        <button type="button" id="btn-sound-toggle" onclick="toggleSound()" class="px-2.5 py-1.5 rounded-xl bg-mundao-surface hover:bg-mundao-card border border-mundao-border text-xs font-bold text-slate-200 transition flex items-center gap-1">
-          <span id="sound-icon">🔊</span>
-          <span id="sound-label" class="hidden sm:inline">Som</span>
+        <button type="button" id="btn-effects-toggle" onclick="toggleEffects()" aria-pressed="true" title="Efeitos sonoros ligados. Toque para desligar só os efeitos." class="px-2.5 py-1.5 rounded-xl bg-mundao-surface hover:bg-mundao-card border border-mundao-border text-xs font-bold text-slate-200 transition flex items-center gap-1">
+          <span id="effects-icon">🔊</span>
+          <span id="effects-label" class="hidden sm:inline">Efeitos</span>
+        </button>
+        <button type="button" id="btn-narration-toggle" onclick="toggleNarration()" aria-pressed="true" title="Narração ligada. Toque para desligar só a narração." class="px-2.5 py-1.5 rounded-xl bg-mundao-surface hover:bg-mundao-card border border-mundao-border text-xs font-bold text-slate-200 transition flex items-center gap-1">
+          <span id="narration-icon">🗣️</span>
+          <span id="narration-label" class="hidden sm:inline">Narração</span>
         </button>
 
         <div id="auth-header-logged-out"></div>
@@ -309,7 +313,7 @@
               ✍️ Enviar pergunta
             </button>
           </div>
-          <p class="mt-5 text-[11px] text-slate-400">Visual novo v2 • palco azul e dourado • leitura em voz alta pelo botão de som 🔊</p>
+          <p class="mt-5 text-[11px] text-slate-400">Visual novo v2 • palco azul e dourado • efeitos 🔊 e narração 🗣️ com botões separados no topo</p>
           </div>
         </div>
       </div>
@@ -696,7 +700,8 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       modError: '',
       modInvalid: 0,
       highScore: 0,
-      muted: false
+      effectsMuted: false,
+      narrationMuted: false
     };
     const DIFF_LABEL = { facil: 'Fácil', medio: 'Média', dificil: 'Difícil' };
     const DIFF_FROM_LABEL = {
@@ -906,7 +911,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
     const Sound = (() => {
       let ctx = null;
       function ensure() {
-        if (state.muted) return null;
+        if (state.effectsMuted) return null;
         if (!ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return null;
@@ -970,11 +975,11 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
     }
     function speakText(text) {
-      if (state.muted || !('speechSynthesis' in window) || !text) return;
+      if (state.narrationMuted || !('speechSynthesis' in window) || !text) return;
       try {
         const u = new SpeechSynthesisUtterance(String(text));
         u.lang = 'pt-BR';
-        u.rate = 1.02;
+        u.rate = 1.18;
         const voices = window.speechSynthesis.getVoices() || [];
         const v = voices.find(x => /^pt[-_]BR/i.test(x.lang)) || voices.find(x => /^pt/i.test(x.lang));
         if (v) u.voice = v;
@@ -992,12 +997,36 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       if (q && !game.answered && !game.ended) speakQuestion(q);
     }
 
-    function toggleSound() {
-      state.muted = !state.muted;
-      document.getElementById('sound-icon').textContent = state.muted ? '🔇' : '🔊';
-      document.getElementById('sound-label').textContent = state.muted ? 'Mudo' : 'Som';
-      if (state.muted) { cancelSpeech(); }
-      else { Sound.unlock(); Sound.blip(); speakCurrentQuestion(); }
+    // Efeitos sonoros e narração têm botões independentes no topo:
+    // desligar um não mexe no outro.
+    function updateSoundButtons() {
+      const effectsBtn = document.getElementById('btn-effects-toggle');
+      const narrationBtn = document.getElementById('btn-narration-toggle');
+      document.getElementById('effects-icon').textContent = state.effectsMuted ? '🔇' : '🔊';
+      document.getElementById('narration-icon').textContent = state.narrationMuted ? '🔇' : '🗣️';
+      effectsBtn.setAttribute('aria-pressed', String(!state.effectsMuted));
+      narrationBtn.setAttribute('aria-pressed', String(!state.narrationMuted));
+      effectsBtn.title = state.effectsMuted
+        ? 'Efeitos sonoros desligados. Toque para ligar só os efeitos.'
+        : 'Efeitos sonoros ligados. Toque para desligar só os efeitos.';
+      narrationBtn.title = state.narrationMuted
+        ? 'Narração desligada. Toque para ligar só a narração.'
+        : 'Narração ligada. Toque para desligar só a narração.';
+      effectsBtn.style.opacity = state.effectsMuted ? '0.55' : '1';
+      narrationBtn.style.opacity = state.narrationMuted ? '0.55' : '1';
+      effectsBtn.style.filter = state.effectsMuted ? 'grayscale(1)' : '';
+      narrationBtn.style.filter = state.narrationMuted ? 'grayscale(1)' : '';
+    }
+    function toggleEffects() {
+      state.effectsMuted = !state.effectsMuted;
+      updateSoundButtons();
+      if (!state.effectsMuted) { Sound.unlock(); Sound.blip(); }
+    }
+    function toggleNarration() {
+      state.narrationMuted = !state.narrationMuted;
+      updateSoundButtons();
+      if (state.narrationMuted) { cancelSpeech(); }
+      else { speakCurrentQuestion(); }
     }
 
     function switchTab(tab) {
