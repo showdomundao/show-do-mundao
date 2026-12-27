@@ -138,9 +138,29 @@
     .ladder-chip.safe { color: #6ee7b7; border-color: rgba(52,211,153,.5); }
     /* Sem rolagem lateral no celular: a página nunca passa da largura da tela.
        overflow-x: clip (e não hidden) para não quebrar o cabeçalho fixo (sticky). */
-    html, body { max-width: 100%; overflow-x: clip; }
+    html, body { max-width: 100%; overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; }
+    body { position: relative; }
     #quiz-active-screen, #quiz-active-screen > div { min-width: 0; max-width: 100%; }
     #mobile-ladder { position: relative; max-width: 100%; overscroll-behavior-x: contain; }
+    /* Cabeçalho no celular: logado como moderador, logo + título + e-mail +
+       botões somavam 524px numa tela de 360px e a página inteira ficava mais
+       larga que o celular, deslocando o jogo para a esquerda no Chrome
+       Android. No celular o e-mail e o subtítulo somem e tudo pode encolher. */
+    header .header-inner, header .header-controls, #auth-header-logged-in { min-width: 0; }
+    #header-user-email { min-width: 0; }
+    @media (max-width: 640px) {
+      #header-user-email, .header-subtitle { display: none !important; }
+      #header-logo-img, #header-logo-fallback { width: 3rem !important; }
+    }
+    @media (max-width: 400px) {
+      .header-title-btn { display: none !important; }
+    }
+    @media (max-width: 1023px) {
+      #quiz-active-screen { grid-template-columns: minmax(0, 1fr) !important; }
+      #options-container { grid-template-columns: minmax(0, 1fr) !important; }
+    }
+    /* Anúncio injetado pelo AdSense nunca pode alargar a página. */
+    ins.adsbygoogle, iframe { max-width: 100% !important; }
   </style>
 </head>
 <body class="font-sans antialiased selection:bg-yellow-400 selection:text-slate-950">
@@ -148,7 +168,7 @@
   <!-- ==================== CABEÇALHO ==================== -->
   <header class="sticky top-0 z-40 border-b border-mundao-border bg-mundao-bg/95 backdrop-blur-md shadow-lg">
     <div class="stage-lights" aria-hidden="true"></div>
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 min-h-[4rem] flex items-center justify-between gap-2 sm:gap-3">
+    <div class="header-inner max-w-7xl mx-auto px-3 sm:px-6 py-2 min-h-[4rem] flex items-center justify-between gap-2 sm:gap-3">
       <!-- Logo -->
       <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
         <button type="button" onclick="goHome()" title="Voltar para a tela inicial" class="block rounded-xl focus:outline-none focus:ring-2 focus:ring-yellow-400/70 cursor-pointer">
@@ -163,9 +183,9 @@
             <span class="text-[10px] font-black text-yellow-300 tracking-wide">MUNDÃO</span>
           </div>
         </button>
-        <button type="button" onclick="goHome()" class="text-left leading-tight whitespace-nowrap focus:outline-none cursor-pointer">
+        <button type="button" onclick="goHome()" class="header-title-btn text-left leading-tight whitespace-nowrap focus:outline-none cursor-pointer">
           <div class="font-black text-sm sm:text-lg tracking-tight text-white">Show do <span class="text-gold-metallic">Mundão</span></div>
-          <div class="text-[10px] sm:text-[11px] text-slate-400">Canal Mundano • Quiz Oficial</div>
+          <div class="header-subtitle text-[10px] sm:text-[11px] text-slate-400">Canal Mundano • Quiz Oficial</div>
         </button>
       </div>
 
@@ -192,7 +212,7 @@
       </nav>
 
       <!-- Controles Direita -->
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="header-controls flex items-center gap-2">
         <button type="button" id="btn-effects-toggle" onclick="toggleEffects()" aria-pressed="true" title="Efeitos sonoros ligados. Toque para desligar só os efeitos." class="px-2.5 py-1.5 rounded-xl bg-mundao-surface hover:bg-mundao-card border border-mundao-border text-xs font-bold text-slate-200 transition flex items-center gap-1">
           <span id="effects-icon">🔊</span>
           <span id="effects-label" class="hidden sm:inline">Efeitos</span>
@@ -318,7 +338,7 @@
               ✍️ Enviar pergunta
             </button>
           </div>
-          <p class="mt-5 text-[11px] text-slate-400">Visual novo v2 • palco azul e dourado • efeitos 🔊 e narração 🗣️ com botões separados no topo</p>
+          <p class="mt-5 text-[11px] text-slate-400">Visual novo v3 • palco azul e dourado • efeitos 🔊 e narração 🗣️ com botões separados no topo</p>
           </div>
         </div>
       </div>
@@ -1517,6 +1537,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
 
       // Nova pergunta sempre alinhada: sem deslocamento lateral e com o
       // topo da tela do jogo visível abaixo do cabeçalho fixo.
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       window.scrollTo(0, window.scrollY);
       requestAnimationFrame(() => {
         const active = document.getElementById('quiz-active-screen');
