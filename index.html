@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7309973506238899"
-     crossorigin="anonymous"></script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7309973506238899" crossorigin="anonymous"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Show do Mundão - Quiz Oficial</title>
@@ -63,12 +62,87 @@
       50% { background-color: rgba(16, 185, 129, 0.55); border-color: #34d399; box-shadow: 0 0 20px rgba(52, 211, 153, 0.85); }
     }
     .atlas-blink { animation: atlasBlink 0.8s ease-in-out infinite; }
+
+    /* ===== Visual novo (opção 1): palco de TV azul escuro e dourado ===== */
+    body {
+      background:
+        radial-gradient(circle at 50% -10%, rgba(37,99,235,.55) 0%, transparent 55%),
+        radial-gradient(circle at 15% 20%, rgba(56,189,248,.16) 0%, transparent 40%),
+        radial-gradient(circle at 85% 15%, rgba(251,191,36,.12) 0%, transparent 38%),
+        linear-gradient(180deg, #0a1f4d 0%, #071326 45%, #030914 100%);
+    }
+    .stage-lights {
+      height: 26px;
+      background-image: radial-gradient(circle, #fff7cc 0 4px, #fbbf24 5px 7px, rgba(251,191,36,.35) 8px 13px, transparent 14px);
+      background-size: 72px 26px;
+      background-position: center;
+      background-repeat: repeat-x;
+      filter: drop-shadow(0 0 10px rgba(251,191,36,.75));
+    }
+    .hero-stage { position: relative; overflow: hidden; isolation: isolate; }
+    .hero-stage::after {
+      content: ""; position: absolute; inset: auto -20% -55% -20%; height: 70%;
+      border-top: 2px solid rgba(251,191,36,.55); border-radius: 50%;
+      box-shadow: 0 -18px 60px rgba(37,99,235,.45); z-index: 0; pointer-events: none;
+    }
+    .hero-map { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .62; z-index: 0; pointer-events: none; }
+    .hero-content { position: relative; z-index: 1; }
+    .hero-logo { width: min(340px, 82%); max-height: 190px; object-fit: cover; border-radius: 22px;
+      border: 2px solid rgba(251,191,36,.85); box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 34px rgba(251,191,36,.28); }
+    .btn-capsule { border-radius: 999px !important; }
+    .btn-stage-gold {
+      background: linear-gradient(180deg,#fde68a 0%,#fbbf24 48%,#f59e0b 100%) !important;
+      color: #071326 !important; border: 2px solid #fde68a;
+      box-shadow: 0 12px 34px rgba(245,158,11,.38), inset 0 2px 0 rgba(255,255,255,.65);
+    }
+    .btn-stage-blue {
+      background: linear-gradient(180deg,#1d4ed8 0%,#10264d 100%);
+      color: #fff; border: 2px solid rgba(251,191,36,.75);
+      box-shadow: 0 10px 28px rgba(0,0,0,.4), inset 0 1px 0 rgba(147,197,253,.5);
+    }
+    #q-text {
+      background: linear-gradient(180deg, rgba(30,58,138,.88), rgba(11,28,58,.94));
+      border: 2px solid rgba(251,191,36,.8); border-radius: 24px;
+      padding: 1.15rem 1.25rem; text-align: center;
+      box-shadow: 0 16px 40px rgba(0,0,0,.38), inset 0 1px 0 rgba(147,197,253,.35);
+    }
+    .opt-capsule {
+      border-radius: 999px !important; border: 1.5px solid rgba(251,191,36,.55) !important;
+      background: linear-gradient(180deg,#1e40af 0%,#10264d 100%) !important;
+      box-shadow: 0 8px 22px rgba(0,0,0,.35), inset 0 1px 0 rgba(147,197,253,.4);
+      transition: transform .12s ease, background .15s ease, opacity .15s ease;
+    }
+    .opt-capsule:hover:not(:disabled) { transform: translateY(-1px); }
+    .opt-letter {
+      width: 2.35rem !important; height: 2.35rem !important; border-radius: 999px !important; flex-shrink: 0;
+      background: #071326 !important; border: 2px solid #fbbf24 !important; color: #fbbf24 !important;
+    }
+    .opt-selected {
+      background: linear-gradient(180deg,#fde68a 0%,#fbbf24 55%,#f59e0b 100%) !important;
+      color: #071326 !important; border-color: #fef08a !important;
+    }
+    .opt-selected .opt-letter { background: #071326 !important; color: #fbbf24 !important; }
+    .opt-correct {
+      background: linear-gradient(180deg,#34d399 0%,#059669 100%) !important;
+      color: #022c22 !important; border-color: #6ee7b7 !important;
+    }
+    .opt-wrong {
+      background: linear-gradient(180deg,#f87171 0%,#dc2626 100%) !important;
+      color: #fff !important; border-color: #fca5a5 !important;
+    }
+    .opt-dim { opacity: .45; }
+    #timer-bar { background: linear-gradient(90deg,#f97316,#fbbf24,#fde68a) !important; }
+    .ladder-chip { flex: 0 0 auto; padding: .45rem .6rem; border-radius: 12px; font-size: 11px; font-weight: 800;
+      background: rgba(16,38,77,.9); border: 1px solid rgba(30,58,110,.9); color: #93c5fd; text-align: center; }
+    .ladder-chip.current { background: linear-gradient(180deg,#fde68a,#f59e0b); color: #071326; border-color: #fde68a; }
+    .ladder-chip.safe { color: #6ee7b7; border-color: rgba(52,211,153,.5); }
   </style>
 </head>
 <body class="font-sans antialiased selection:bg-yellow-400 selection:text-slate-950">
 
   <!-- ==================== CABEÇALHO ==================== -->
   <header class="sticky top-0 z-40 border-b border-mundao-border bg-mundao-bg/95 backdrop-blur-md shadow-lg">
+    <div class="stage-lights" aria-hidden="true"></div>
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 min-h-[4rem] flex items-center justify-between gap-2 sm:gap-3">
       <!-- Logo -->
       <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
@@ -159,7 +233,38 @@
     <!-- ABA 1: JOGAR -->
     <section id="tab-play" class="tab-panel animate-fade-in">
       <div id="quiz-start-screen" class="max-w-3xl mx-auto">
-        <div class="rounded-3xl border border-yellow-400/30 bg-mundao-surface/95 p-6 sm:p-10 text-center shadow-2xl">
+        <div class="hero-stage rounded-3xl border border-yellow-400/40 bg-mundao-surface/95 p-6 sm:p-10 text-center shadow-2xl">
+          <svg class="hero-map" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <pattern id="map-dots" width="14" height="14" patternUnits="userSpaceOnUse">
+                <circle cx="3" cy="3" r="2.4" fill="#7dd3fc"/>
+              </pattern>
+              <linearGradient id="map-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#0ea5e9"/>
+              </linearGradient>
+            </defs>
+            <g fill="url(#map-fill)" fill-opacity=".38" stroke="#7dd3fc" stroke-opacity=".75" stroke-width="1.6">
+              <polygon points="55,125 110,70 185,48 265,58 305,92 288,138 242,148 228,188 188,218 162,192 118,188 82,152"/>
+              <polygon points="298,42 352,36 364,72 322,92 300,70"/>
+              <polygon points="205,238 258,226 292,262 286,322 252,398 226,434 212,362 190,288"/>
+              <polygon points="448,112 478,72 522,64 558,88 552,122 522,140 500,124 486,152 462,138 446,128"/>
+              <polygon points="452,178 528,160 578,196 562,276 522,352 492,364 466,286 440,222"/>
+              <polygon points="560,74 690,42 828,56 902,108 862,164 792,160 762,212 722,176 684,224 652,166 602,150 566,116"/>
+              <polygon points="706,238 742,228 758,258 728,282 704,264"/>
+              <polygon points="788,302 876,286 916,326 882,376 802,372 770,336"/>
+              <polygon points="922,392 952,378 958,402 930,420"/>
+            </g>
+            <g fill="url(#map-dots)" opacity=".55">
+              <polygon points="55,125 110,70 185,48 265,58 305,92 288,138 242,148 228,188 188,218 162,192 118,188 82,152"/>
+              <polygon points="205,238 258,226 292,262 286,322 252,398 226,434 212,362 190,288"/>
+              <polygon points="448,112 478,72 522,64 558,88 552,122 522,140 500,124 486,152 462,138 446,128"/>
+              <polygon points="452,178 528,160 578,196 562,276 522,352 492,364 466,286 440,222"/>
+              <polygon points="560,74 690,42 828,56 902,108 862,164 792,160 762,212 722,176 684,224 652,166 602,150 566,116"/>
+              <polygon points="788,302 876,286 916,326 882,376 802,372 770,336"/>
+            </g>
+          </svg>
+          <div class="hero-content">
+          <img src="logo-show-do-mundao.jpeg" alt="Logo Show do Mundão" onerror="this.classList.add('hidden')" class="hero-logo mx-auto mb-5" />
           <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-yellow-400/15 border border-yellow-400/35 text-yellow-300 text-xs font-extrabold uppercase tracking-wider mb-5">
             15 Perguntas • 30 segundos por questão
           </span>
@@ -193,9 +298,19 @@
             </div>
           </div>
 
-          <button type="button" onclick="startGame()" class="w-full sm:w-auto px-10 py-4 rounded-2xl bg-gradient-to-r from-yellow-300 via-yellow-400 to-amber-500 text-slate-950 font-black text-base sm:text-lg shadow-xl transition hover:scale-[1.02]">
-            COMEÇAR JOGO 🚀
-          </button>
+          <div class="max-w-xl mx-auto flex flex-col gap-3">
+            <button type="button" onclick="startGame()" class="btn-capsule btn-stage-gold w-full px-10 py-4 font-black text-lg sm:text-xl transition hover:scale-[1.02]">
+              ▶ Jogar
+            </button>
+            <button type="button" onclick="switchTab('ranking')" class="btn-capsule btn-stage-blue w-full px-10 py-3.5 font-black text-base sm:text-lg transition hover:scale-[1.02]">
+              🏆 Ranking
+            </button>
+            <button type="button" onclick="switchTab('submit')" class="btn-capsule btn-stage-blue w-full px-10 py-3.5 font-black text-base sm:text-lg transition hover:scale-[1.02]">
+              ✍️ Enviar pergunta
+            </button>
+          </div>
+          <p class="mt-5 text-[11px] text-slate-400">Visual novo v2 • palco azul e dourado • leitura em voz alta pelo botão de som 🔊</p>
+          </div>
         </div>
       </div>
 
@@ -225,7 +340,8 @@
 
           <div id="q-visual-container" class="hidden mb-5 flex justify-center"></div>
           <h2 id="q-text" class="text-lg sm:text-2xl font-extrabold text-white leading-snug mb-6"></h2>
-          <div id="options-container" class="grid grid-cols-1 gap-3 mb-6"></div>
+          <div id="options-container" class="grid grid-cols-1 gap-3 mb-4"></div>
+          <div id="mobile-ladder" class="lg:hidden flex gap-1.5 overflow-x-auto pb-2 mb-4" aria-label="Escada de prêmios"></div>
 
           <div id="feedback-box" class="hidden p-4 sm:p-5 rounded-2xl border mb-6 animate-fade-in">
             <div class="flex items-start gap-3">
@@ -245,9 +361,14 @@
               <button type="button" id="btn-help-audience" onclick="useAudience()" class="px-3 py-2 rounded-xl bg-mundao-card hover:bg-mundao-royal border border-mundao-border text-xs sm:text-sm font-bold text-sky-300">👥 Público</button>
               <button type="button" id="btn-help-cards" onclick="openCardsModal()" class="px-3 py-2 rounded-xl bg-mundao-card hover:bg-mundao-royal border border-mundao-border text-xs sm:text-sm font-bold text-rose-300">🃏 Cartas</button>
             </div>
-            <button type="button" onclick="stopGame()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-200 text-xs sm:text-sm font-bold">
-              🛑 Parar (<span id="stop-value-label">MD$ 0,00</span>)
-            </button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="stopGame()" class="btn-capsule px-5 py-2.5 bg-rose-500/15 hover:bg-rose-500/25 border-2 border-rose-400/70 text-rose-200 text-sm font-black tracking-wide">
+                PARAR (<span id="stop-value-label">MD$ 0,00</span>)
+              </button>
+              <button type="button" id="btn-confirm-answer" onclick="confirmAnswer()" disabled class="btn-capsule px-6 py-2.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 text-sm font-black tracking-wide shadow-lg">
+                CONFIRMAR
+              </button>
+            </div>
           </div>
         </div>
 
@@ -711,6 +832,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       audienceUsed: false,
       cardsUsed: false,
       eliminated: [],
+      selected: null,
       timer: QUESTION_TIME_LIMIT,
       timerId: null,
       timerPaused: false,
@@ -842,14 +964,44 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
     // Navegadores só liberam áudio depois de um clique/toque do usuário
     document.addEventListener('pointerdown', () => Sound.unlock());
 
+
+    // ==================== LEITURA EM VOZ ALTA (voz do aparelho) ====================
+    function cancelSpeech() {
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+    }
+    function speakText(text) {
+      if (state.muted || !('speechSynthesis' in window) || !text) return;
+      try {
+        const u = new SpeechSynthesisUtterance(String(text));
+        u.lang = 'pt-BR';
+        u.rate = 1.02;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const v = voices.find(x => /^pt[-_]BR/i.test(x.lang)) || voices.find(x => /^pt/i.test(x.lang));
+        if (v) u.voice = v;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+    function speakQuestion(q) {
+      cancelSpeech();
+      if (!q) return;
+      speakText(q.question);
+      q.options.forEach((opt, i) => speakText(`Alternativa ${LETTERS[i]}: ${opt}.`));
+    }
+    function speakCurrentQuestion() {
+      const q = game.deck && game.deck[game.index];
+      if (q && !game.answered && !game.ended) speakQuestion(q);
+    }
+
     function toggleSound() {
       state.muted = !state.muted;
       document.getElementById('sound-icon').textContent = state.muted ? '🔇' : '🔊';
       document.getElementById('sound-label').textContent = state.muted ? 'Mudo' : 'Som';
-      if (!state.muted) { Sound.unlock(); Sound.blip(); }
+      if (state.muted) { cancelSpeech(); }
+      else { Sound.unlock(); Sound.blip(); speakCurrentQuestion(); }
     }
 
     function switchTab(tab) {
+      cancelSpeech();
       // Quem não é admin (com 2FA) nunca abre a área de moderação
       if (tab === 'moderation' && !isAdmin()) tab = 'play';
       document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
@@ -874,6 +1026,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
     }
 
         function goHome() {
+      cancelSpeech();
       stopTimer();
       resetToStartScreen();
       switchTab('play');
@@ -1273,6 +1426,9 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
     function renderQuestion() {
       game.answered = false;
       game.eliminated = [];
+      game.selected = null;
+      const confirmBtn = document.getElementById('btn-confirm-answer');
+      if (confirmBtn) confirmBtn.disabled = true;
       const q = game.deck[game.index];
       const step = PRIZE_LADDER[game.index];
       document.getElementById('q-category-badge').textContent = q.category;
@@ -1290,8 +1446,8 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.id = `opt-btn-${i}`;
-        btn.className = 'w-full text-left px-4 py-3.5 rounded-2xl bg-mundao-card hover:bg-mundao-royal border border-mundao-border text-white font-semibold flex items-center gap-3';
-        btn.innerHTML = `<span class="w-8 h-8 rounded-xl bg-mundao-bg border border-yellow-400/40 text-yellow-300 font-black flex items-center justify-center">${LETTERS[i]}</span><span>${escapeHtml(opt)}</span>`;
+        btn.className = 'opt-capsule w-full text-left px-4 py-3.5 text-white font-semibold flex items-center gap-3';
+        btn.innerHTML = `<span class="opt-letter font-black flex items-center justify-center">${LETTERS[i]}</span><span>${escapeHtml(opt)}</span>`;
         btn.onclick = () => selectAnswer(i);
         opts.appendChild(btn);
       });
@@ -1305,10 +1461,36 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
         ladder.appendChild(row);
       });
 
+      const mobileLadder = document.getElementById('mobile-ladder');
+      if (mobileLadder) {
+        mobileLadder.innerHTML = '';
+        PRIZE_LADDER.forEach(item => {
+          const chip = document.createElement('div');
+          chip.className = `ladder-chip ${item.step - 1 === game.index ? 'current' : item.safe ? 'safe' : ''}`;
+          chip.textContent = formatMunds(item.value).replace(',00', '');
+          mobileLadder.appendChild(chip);
+          if (item.step - 1 === game.index) chip.scrollIntoView({ block: 'nearest', inline: 'center' });
+        });
+      }
+
       startTimer();
+      speakQuestion(q);
     }
 
     function selectAnswer(idx) {
+      if (game.answered || game.eliminated.includes(idx)) return;
+      game.selected = idx;
+      document.querySelectorAll('#options-container > button').forEach((btn, i) => {
+        btn.classList.toggle('opt-selected', i === idx);
+      });
+      const confirmBtn = document.getElementById('btn-confirm-answer');
+      if (confirmBtn) confirmBtn.disabled = false;
+    }
+
+    function confirmAnswer() {
+      if (game.answered) return;
+      if (game.selected === null || game.selected === undefined) { toast('Escolha uma alternativa e toque em CONFIRMAR.'); return; }
+      const idx = game.selected;
       if (game.answered || game.eliminated.includes(idx)) return;
       game.answered = true;
       stopTimer();
@@ -1316,6 +1498,18 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       game.totalTime += Math.max(2, QUESTION_TIME_LIMIT - game.timer);
       const q = game.deck[game.index];
       const ok = idx === q.correct;
+      cancelSpeech();
+      document.querySelectorAll('#options-container > button').forEach((btn, i) => {
+        btn.disabled = true;
+        btn.classList.remove('opt-selected');
+        if (i === q.correct) btn.classList.add('opt-correct');
+        else if (i === idx) btn.classList.add('opt-wrong');
+        else btn.classList.add('opt-dim');
+      });
+      const confirmBtn = document.getElementById('btn-confirm-answer');
+      if (confirmBtn) confirmBtn.disabled = true;
+      if (ok) speakText('Você acertou!');
+      else speakText(`Você errou. A resposta certa é a alternativa ${LETTERS[q.correct]}: ${q.options[q.correct]}. ${q.explanation || ''}`);
 
       const fb = document.getElementById('feedback-box');
       fb.classList.remove('hidden');
@@ -1342,6 +1536,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
 
     function stopGame() {
       if (game.answered || game.ended) { toast('Você já respondeu: use o botão do resultado.'); return; }
+      cancelSpeech();
       stopTimer();
       game.totalTime += Math.max(0, QUESTION_TIME_LIMIT - game.timer);
       const prize = game.index === 0 ? 0 : PRIZE_LADDER[game.index - 1].value;
@@ -1351,6 +1546,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
         async function endGame(reason, prize) {
       if (game.ended) return;
       game.ended = true;
+      cancelSpeech();
       game.timerPaused = false;
       closeAudienceModal(); closeCardsModal();
       stopTimer();
@@ -1471,8 +1667,13 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
           const wrongs = shuffle([0, 1, 2, 3].filter(i => i !== q.correct)).slice(0, c.count);
           wrongs.forEach(i => {
             game.eliminated.push(i);
+            if (game.selected === i) {
+              game.selected = null;
+              const confirmBtn = document.getElementById('btn-confirm-answer');
+              if (confirmBtn) confirmBtn.disabled = true;
+            }
             const b = document.getElementById(`opt-btn-${i}`);
-            if (b) { b.classList.add('opacity-25', 'line-through'); b.disabled = true; }
+            if (b) { b.classList.remove('opt-selected'); b.classList.add('opacity-25', 'line-through'); b.disabled = true; }
           });
           document.getElementById('cards-result-text').textContent = `${c.label}: eliminou ${c.count} errada(s).`;
           document.getElementById('cards-result-text').classList.remove('hidden');
@@ -1538,7 +1739,10 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
       const row = {
         ...payload,
         author_name: authorName || null,
-        author_email: authorEmail || null,
+        // A coluna author_email é NOT NULL no banco: e-mail em branco precisa ir
+        // como 'visitante' (mesmo padrão de 'moderador'/'importacao-inicial'),
+        // senão o insert falha e a pergunta nunca chega à moderação.
+        author_email: authorEmail || 'visitante',
         status: 'pending'
       };
       let { error } = await sb.from('questions').insert(row);
@@ -1700,7 +1904,7 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
             <span class="text-[10px] px-2 py-0.5 rounded-full border font-bold ${STATUS_STYLE[q.status]}">${STATUS_LABEL[q.status]}</span>
           </div>
           <div class="font-bold text-white mb-2 ${compact ? 'line-clamp-2' : ''}">${escapeHtml(q.question)}</div>
-          ${(q.authorName || (q.authorEmail && q.authorEmail.includes('@'))) ? `<div class="text-[11px] text-slate-400 mb-2">Enviada por: ${escapeHtml([q.authorName, q.authorEmail].filter(Boolean).join(' • '))}</div>` : ''}
+          ${(q.authorName || (q.authorEmail && q.authorEmail.includes('@'))) ? `<div class="text-[11px] text-slate-400 mb-2">Enviada por: ${escapeHtml([q.authorName, (q.authorEmail && q.authorEmail.includes('@')) ? q.authorEmail : ''].filter(Boolean).join(' • '))}</div>` : ''}
           ${optionsHtml}
           <div class="flex flex-wrap gap-2">
             ${q.status !== 'approved' ? `<button type="button" data-act="mod" data-status="approved" data-id="${id}" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">✅ Aprovar</button>` : ''}
